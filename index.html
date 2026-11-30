@@ -39,17 +39,48 @@
   .logo .ico { width:34px; height:34px; }
   .iconbtn { background:none; border:none; padding:8px 10px; display:flex; align-items:center; gap:4px; cursor:pointer; font-size:18px; }
 
-  /* hanging goal */
-  .hang { position:relative; padding-top:14px; margin-bottom:18px; touch-action:pan-y; }
-  .hang .peg { position:absolute; left:50%; top:0; width:44px; height:26px; transform:translateX(-50%); overflow:visible; z-index:2; pointer-events:none; }
-  .swinger { position:relative; padding-top:44px; transform-origin:50% 0; will-change:transform; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  /* hanging goal: 액자는 제자리, 누끼 딴 물건만 밧줄에 매달려 흔들려요 */
+  .hang { position:relative; height:200px; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+  .hang .stage { position:absolute; inset:4px; overflow:hidden; border-radius:14px; }
+  .hang .peg { position:absolute; left:50%; top:4px; width:22px; height:16px; transform:translateX(-50%); overflow:visible; z-index:2; pointer-events:none; }
+  .swinger { position:absolute; left:14%; right:14%; top:10px; bottom:14px; display:flex; flex-direction:column; align-items:center;
+    transform-origin:50% 0; will-change:transform; cursor:grab; -webkit-touch-callout:none; }
   .swinger.held { cursor:grabbing; }
-  .swinger img { -webkit-user-drag:none; pointer-events:none; }
-  .photo-frame { padding:10px; }
-  /* 줄 한 가닥: 못에서 액자 위 테두리까지만. 사진은 가리지 않아요. 아이콘과 같은 크레용 선. */
-  .swinger .rope { position:absolute; left:50%; top:0; width:24px; height:52px; transform:translateX(-50%); overflow:visible; pointer-events:none; z-index:2; }
-  .rope-hint { text-align:center; color:var(--mute); font-size:15px; margin-top:6px; }
-  .photo-frame img { display:block; width:100%; height:auto; max-height:62vh; object-fit:contain; border-radius:6px; background:var(--soft); }
+  /* 밧줄: 크레용 테두리 + 사선 꼬임. 아이콘처럼 먹색 한 가지. */
+  .swinger .rope { flex:none; width:9px; height:34px; border:2px solid var(--ink); border-radius:5px; filter:url(#crayon);
+    background:repeating-linear-gradient(35deg, var(--ink) 0 2px, var(--paper) 2px 5px); }
+  .swinger img { flex:0 1 auto; min-height:0; max-width:100%; max-height:100%; object-fit:contain; margin-top:-2px;
+    mix-blend-mode:multiply; -webkit-user-drag:none; pointer-events:none; }
+  .hero { display:flex; gap:12px; align-items:stretch; margin-bottom:6px; }
+  .hero .hang { flex:0 0 44%; }
+  .hero-info { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:4px; }
+  .hero-info .goal-name { text-align:left; font-size:19px; line-height:1.2; margin:0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .hero-info .amount { text-align:left; margin:2px 0 0; line-height:1.1; }
+  .hero-info .amount .now { font-size:30px; display:block; }
+  .hero-info .amount .goal { font-size:17px; }
+  .hero-info .track { height:22px; padding:4px; margin:4px 0 0; }
+  .hero-info .pct { font-size:15px; margin:2px 2px 0; } .hero-info .pct b { font-size:17px; }
+  .hero-info .times { font-size:16px; line-height:1.25; margin-top:2px; word-break:keep-all; }
+  .hero-info .times b { font-size:19px; }
+  .hero-info .times small { display:block; color:var(--mute); font-size:14px; }
+  .hang.solo { width:200px; margin:0 auto 12px; }
+  /* 홈은 스크롤 없이 한 화면에 */
+  #app.home .bar { margin-bottom:6px; }
+  #app.home .section-title { margin:14px 4px 6px; font-size:20px; }
+  #app.home .ask { padding:10px 14px; margin-bottom:8px; }
+  #app.home .ask .q { font-size:20px; }
+  #app.home .ask .sub { font-size:15px; }
+  #app.home .choices { margin-top:8px; }
+  #app.home .choices .btn, #app.home #xOpen, #app.home #previewDone { padding:7px 8px; font-size:18px; }
+  #app.home .banner { margin:6px 0 4px; padding:10px 14px; }
+  #app.home .banner .b-art { width:72px; }
+  #app.home .banner .b-main { font-size:18px; margin-top:2px; } #app.home .banner .b-main br { display:none; }
+  #app.home .banner .b-prod, #app.home .banner .b-rate { font-size:16px; } #app.home .banner .b-rate b { font-size:19px; }
+  #app.home .banner .b-src { font-size:12px; margin-top:2px; }
+  #app.home .lock { padding:10px 14px 12px; margin:4px 0 8px; }
+  #app.home .lock .t { font-size:19px; }
+  #app.home .lock .two { margin:6px 0 8px; } #app.home .lock .two b { font-size:18px; }
+  #app.home #previewDone { margin-top:8px !important; }
 
   /* progress */
   .goal-name { text-align:center; font-size:22px; font-weight:700; margin:-4px 8px 4px; text-wrap:balance; word-break:keep-all; }
@@ -127,7 +158,6 @@
   .err { color:var(--ink); font-weight:700; font-size:18px; margin:6px 6px 0; }
   .bar-r { display:flex; align-items:center; } .bar-r .iconbtn { padding:8px 7px; white-space:nowrap; } .bar .iconbtn .ico { width:24px; height:24px; }
   .confirm .t { font-size:26px; font-weight:700; line-height:1.2; word-break:keep-all; } .confirm .s { color:var(--mute); font-size:18px; margin:8px 0 14px; word-break:keep-all; }
-  .swap { display:flex; justify-content:center; margin:0 0 4px; } .swap .iconbtn { font-size:17px; color:var(--mute); padding:2px 8px; } .swap .ico { width:20px; height:20px; }
   .row { display:flex; gap:10px; }
   .row > * { flex:1; }
   .habit { display:flex; align-items:center; gap:10px; padding:12px 14px; margin-bottom:10px; }
@@ -282,22 +312,19 @@
   const digits = v => Number(String(v).replace(/[^\d]/g, '')) || 0;
   const DEFAULT_PHOTO = 'gulbi.svg';
   const SAMPLE_NAME = '인스탁스 미니13 클레이 화이트 세트', SAMPLE_PRICE = 174800;
-  const SAMPLE_PHOTO = 'instax-mini-13.jpg';
+  const SAMPLE_PHOTO = 'instax-mini-13.png';
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ── 줄에 매달린 굴비: 못에 줄 한 가닥으로 걸려 있고, 잡아서 흔들 수 있어요 ──
   function hangHTML(photo, alt, o = {}) {
-    return `<div class="hang">
-      <svg class="peg" viewBox="0 0 44 26"><g style="filter:url(#crayon)" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round">
-        <path d="M6 5 Q22 1 38 5" fill="none"/><circle cx="22" cy="13" r="7"/><circle cx="22" cy="13" r="2" fill="var(--ink)"/></g></svg>
-      <div class="swinger" data-swing${o.drop ? ' data-drop' : ''} role="img" aria-label="${esc(alt || '밧줄에 묶인 굴비')} · 잡고 흔들 수 있어요">
-        <svg class="rope" viewBox="0 0 24 52"><g style="filter:url(#crayon)" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round">
-          <path d="M12 0 C10 16 14 30 12 42"/><circle cx="12" cy="46" r="4" fill="var(--paper)"/></g></svg>
-        <div class="photo-frame crayon thick"${o.frameStyle ? ` style="${o.frameStyle}"` : ''}>
-          <img src="${photo}" alt="${esc(alt)}" draggable="false"${o.imgStyle ? ` style="${o.imgStyle}"` : ''}>
+    return `<div class="hang crayon thick${o.solo ? ' solo' : ''}">
+      <div class="stage">
+        <div class="swinger" data-swing${o.drop ? ' data-drop' : ''} role="img" aria-label="${esc(alt || '줄에 매달린 굴비')}">
+          <i class="rope"></i><img src="${photo}" alt="${esc(alt)}" draggable="false">
         </div>
       </div>
-      ${o.hint ? '<p class="rope-hint">사진을 잡고 흔들어 보세요</p>' : ''}
+      <svg class="peg" viewBox="0 0 22 16"><g style="filter:url(#crayon)" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round">
+        <circle cx="11" cy="8" r="5.5"/><circle cx="11" cy="8" r="1.6" fill="var(--ink)"/></g></svg>
     </div>`;
   }
   // 진자 물리: 각도 θ, 각속도 ω. 손으로 잡으면 손가락 쪽으로 기울고, 놓으면 흔들흔들하다 멈춰요.
@@ -328,16 +355,16 @@
   document.addEventListener('pointerdown', e => {
     const el = e.target.closest('[data-swing]'); if (!el || e.button > 0) return;
     const st = swings.get(el) || { th: 0, w: 0, t: 0 }; swings.set(el, st);
-    const r = el.getBoundingClientRect();
-    // 회전 중심(밧줄이 걸린 못)은 swinger 맨 위 가운데. 회전을 되돌려 계산할 필요 없이 화면 좌표로 충분해요.
-    const px = r.left + r.width / 2, py = el.parentElement.getBoundingClientRect().top + 14;
-    const angleAt = (x, y) => Math.atan2(px - x, Math.max(40, y - py));
+    // 회전 중심(밧줄이 걸린 못) = 액자 맨 위 가운데. 액자는 움직이지 않으니 액자 기준으로 계산해요.
+    const r = el.parentElement.getBoundingClientRect();
+    const px = r.left + r.width / 2, py = r.top + 10;
+    const angleAt = (x, y) => Math.atan2(px - x, Math.max(30, y - py));
     const grab = angleAt(e.clientX, e.clientY) - st.th;
     let lastT = performance.now(), lastTh = st.th, moved = false;
     st.held = true; st.w = 0; el.classList.add('held');
     const move = ev => {
       const now = performance.now(), want = angleAt(ev.clientX, ev.clientY) - grab;
-      const th = Math.max(-0.6, Math.min(0.6, want));
+      const th = Math.max(-0.45, Math.min(0.45, want));
       if (Math.abs(th - st.th) > 0.003) moved = true;
       const dt = Math.max(0.008, (now - lastT) / 1000);
       st.w = 0.6 * st.w + 0.4 * ((th - lastTh) / dt);   // 놓는 순간의 속도를 부드럽게
@@ -345,7 +372,7 @@
     };
     const up = () => {
       st.held = false; el.classList.remove('held');
-      st.w = Math.max(-9, Math.min(9, st.w));
+      st.w = Math.max(-6, Math.min(6, st.w));
       if (!moved) st.w += (e.clientX > px ? -1 : 1) * 2.2;   // 톡 치면 반대쪽으로 흔들
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
     };
@@ -461,6 +488,7 @@
   function go(s) { screen = s; draft = null; render(); window.scrollTo(0, 0); }
 
   function render() {
+    $app.classList.toggle('home', screen === 'home');
     if (screen === 'home') renderHome();
     else if (screen === 'goal') renderGoal();
     else if (screen === 'habit') renderHabit();
@@ -501,14 +529,18 @@
         <div class="logo">${icon('fish')}자린고비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="edit">${icon('pencil')}수정</button></div>
       </div>
-      ${hangHTML(g.photo, g.name || '목표 물건 사진', { drop: justHung, hint: true })}
-      ${g.name ? `<p class="goal-name">${esc(g.name)}</p>` : ''}
-      <div class="swap"><button class="iconbtn" data-go="goal">${icon('camera')}사진·가격 바꾸기</button></div>
-      <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
-      <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
-      <div class="pct"><span>달성률 <b>${pct >= 100 ? 100 : pct.toFixed(1)}%</b></span><span>남은 돈 ${won(Math.max(0, g.price - sum))}</span></div>
-      ${pct < 100 && dg ? `<div class="formula crayon alt">${won(g.price)} ÷ ${won(dg)} = <b>${timesFor(g.price).toLocaleString('ko-KR')}${timesUnit()}</b> 참으면 굴비 GET
-        <span class="left">지금부터 ${timesFor(g.price - sum).toLocaleString('ko-KR')}${timesUnit()} 남았어요</span></div>` : ''}
+      <div class="hero">
+        ${hangHTML(g.photo, g.name || '목표 물건 사진', { drop: justHung })}
+        <div class="hero-info">
+          ${g.name ? `<p class="goal-name">${esc(g.name)}</p>` : ''}
+          <div class="amount"><span class="now">${won(sum)}</span><span class="goal">/ ${won(g.price)}</span></div>
+          <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
+          <div class="pct"><span>달성률 <b>${pct >= 100 ? 100 : pct.toFixed(1)}%</b></span></div>
+          ${pct < 100 && dg ? `<p class="times"><b>${timesFor(g.price).toLocaleString('ko-KR')}${timesUnit()}</b> 참으면 굴비 GET
+            <small>남은 돈 ${won(Math.max(0, g.price - sum))} · ${timesFor(g.price - sum).toLocaleString('ko-KR')}${timesUnit()} 남음</small></p>`
+            : `<p class="times"><small>남은 돈 ${won(Math.max(0, g.price - sum))}</small></p>`}
+        </div>
+      </div>
       ${pct >= 100 ? doneCard() : ''}
       <div class="section-title">${icon('coin')}오늘의 절약</div>
       ${asks || `<div class="empty crayon">아낄 소비를 먼저 정해 주세요.<br><br><button class="btn ink" data-go="habit" style="width:100%">${icon('plus')}아낄 소비 정하기</button></div>`}
@@ -652,7 +684,7 @@
     return `<a id="savingsBanner" class="banner crayon alt" href="https://finlife.fss.or.kr" target="_blank" rel="noopener">
       <span class="b-row"><span class="b-txt">
         <span class="b-tag">${real ? '적금 추천' : '적금 추천 · 예시'}</span>
-        <span class="b-main">모은 돈, 적금으로<br>굴려 볼까요?</span>
+        <span class="b-main">모은 돈, 적금으로<br> 굴려 볼까요?</span>
         <span class="b-prod">${esc(it.bank)} · ${esc(it.name)}</span>
         <span class="b-rate">${it.term}개월 최고 연 <b>${Number(it.max).toFixed(2)}%</b> <small>(기본 ${Number(it.rate).toFixed(2)}%)</small></span>
       </span>${SAVINGS_ART}</span>
@@ -1159,7 +1191,7 @@
     if (!g) {
       $app.innerHTML = `
         <div class="bar"><div class="logo">${icon('group')}그룹 굴비</div><button class="iconbtn" data-restart>${icon('restart')}처음으로</button></div>
-        ${hangHTML(DEFAULT_PHOTO, '', { frameStyle: 'max-width:220px;margin:0 auto' })}
+        ${hangHTML(DEFAULT_PHOTO, '', { solo: true })}
         <p class="screen-title" style="text-align:center">친구와 같이 굴비 걸기</p>
         <p class="lead" style="text-align:center">공동 목표를 정하고, 각자 아낀 돈을 함께 모아요.</p>
         <div class="row">
@@ -1202,7 +1234,7 @@
         <div class="logo">${icon('group')}그룹 굴비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="groupEdit">${icon('pencil')}수정</button></div>
       </div>
-      ${hangHTML(g.photo, g.name, { imgStyle: 'max-height:30vh' })}
+      ${hangHTML(g.photo, g.name, { solo: true })}
       <p class="goal-name">${esc(g.name)}</p>
       <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
       <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
@@ -1337,7 +1369,7 @@
       <div class="section-title">${icon('fish')}목표</div>
       <div class="habit crayon">
         <img src="${g.photo}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:6px;flex:none">
-        <div class="grow"><div class="name">${won(g.price)}</div><div class="amt">사진 · 목표 가격</div></div>
+        <div class="grow"><div class="name">${esc(g.name || '내 굴비')}</div><div class="amt">${won(g.price)} · 사진·이름·가격 바꾸기</div></div>
         <button class="iconbtn" data-go="goal">${icon('pencil')}</button>
       </div>
       <div class="section-title">${icon('coin')}아낄 소비</div>
