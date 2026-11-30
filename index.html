@@ -40,9 +40,21 @@
   .iconbtn { background:none; border:none; padding:8px 10px; display:flex; align-items:center; gap:4px; cursor:pointer; font-size:18px; }
 
   /* hanging goal */
-  .hang { position:relative; padding-top:34px; margin-bottom:18px; }
-  .hang .string { position:absolute; left:50%; top:0; width:120px; height:46px; transform:translateX(-50%); overflow:visible; }
-  .photo-frame { padding:10px; transform:rotate(-1.2deg); }
+  .hang { position:relative; padding-top:14px; margin-bottom:18px; touch-action:pan-y; }
+  .hang .peg { position:absolute; left:50%; top:0; width:44px; height:26px; transform:translateX(-50%); overflow:visible; z-index:2; pointer-events:none; }
+  .swinger { position:relative; padding-top:44px; transform-origin:50% 0; will-change:transform; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .swinger.held { cursor:grabbing; }
+  .swinger img { -webkit-user-drag:none; pointer-events:none; }
+  .photo-frame { padding:10px; }
+  /* 2D 밧줄: 물건을 소포처럼 가로·세로로 묶고, 위에서 매듭 */
+  .rope { position:absolute; pointer-events:none; z-index:1; border:2.5px solid var(--ink); border-radius:7px;
+    background:repeating-linear-gradient(58deg, var(--ink) 0 2.4px, var(--paper) 2.4px 7px); box-shadow:0 1px 0 rgba(0,0,0,.15); }
+  .rope.h { left:-7px; right:-7px; top:24%; height:14px; transform:translateY(-50%) rotate(-.7deg); }
+  .rope.v { left:50%; width:14px; top:-6px; bottom:-6px; transform:translateX(-50%) rotate(.5deg);
+    background:repeating-linear-gradient(32deg, var(--ink) 0 2.4px, var(--paper) 2.4px 7px); }
+  .swinger > .rope.v { top:0; bottom:auto; height:52px; transform:translateX(-50%) rotate(-1.5deg); }
+  .rope-knot { position:absolute; left:50%; top:24%; width:96px; height:66px; transform:translate(-50%,-50%); overflow:visible; pointer-events:none; z-index:1; }
+  .rope-hint { text-align:center; color:var(--mute); font-size:15px; margin-top:6px; }
   .photo-frame img { display:block; width:100%; height:auto; max-height:62vh; object-fit:contain; border-radius:6px; background:var(--soft); }
 
   /* progress */
@@ -186,10 +198,6 @@
   .tabnum { font-variant-numeric:tabular-nums; }
 
   /* hanging goal: drops in when first hung, then sways a little */
-  .photo-frame.sway { animation:sway 4.5s ease-in-out infinite; transform-origin:50% -34px; }
-  .photo-frame.drop { animation:drop .8s cubic-bezier(.3,1.5,.5,1), sway 4.5s ease-in-out .8s infinite; transform-origin:50% -34px; }
-  @keyframes sway { 0%,100% { transform:rotate(-2.2deg) } 50% { transform:rotate(-.2deg) } }
-  @keyframes drop { from { transform:translateY(-70px) rotate(-8deg); opacity:0 } to { transform:rotate(-1.2deg); opacity:1 } }
 
   /* how many more times */
   .formula { padding:10px 14px; margin:14px 4px 0; font-size:20px; line-height:1.4; text-align:center; word-break:keep-all; text-wrap:balance; }
@@ -233,7 +241,7 @@
   .done-card .t { font-size:26px; font-weight:700; }
   .done-card .s { color:var(--mute); font-size:18px; margin:2px 0 10px; }
 
-  @media (prefers-reduced-motion: reduce) { .member.wiggle, .fanfare .card, .photo-frame.sway, .photo-frame.drop, .shake, .verdict { animation:none; } .stamp { transition:none; } }
+  @media (prefers-reduced-motion: reduce) { .member.wiggle, .fanfare .card, .shake, .verdict { animation:none; } .stamp { transition:none; } }
 </style>
 <!-- crayon filters & hand-drawn icons -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -279,9 +287,87 @@
   const uid = () => Math.random().toString(36).slice(2, 9);
   const digits = v => Number(String(v).replace(/[^\d]/g, '')) || 0;
   const DEFAULT_PHOTO = 'gulbi.svg';
-  const SAMPLE_NAME = '에어팟 맥스 2', SAMPLE_PRICE = 731050;
-  const SAMPLE_PHOTO = 'airpods-max-2.jpg';
+  const SAMPLE_NAME = '인스탁스 미니13 클레이 화이트 세트', SAMPLE_PRICE = 174800;
+  const SAMPLE_PHOTO = 'instax-mini-13.jpg';
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── 밧줄에 묶인 굴비: 2D 밧줄(크레용 선 + 꼬임 무늬)로 물건을 묶어 걸고, 잡아서 흔들 수 있어요 ──
+  // 밧줄 한 가닥 = 굵은 검은 테두리 + 흰 속 + 짧은 사선 점선(꼬임). 크레용 필터로 손그림처럼.
+  // 밧줄 = 검은 테두리 + 사선 꼬임 무늬(.rope). 매듭(리본)은 SVG로 테두리 + 흰 속 + 꼬임 점선.
+  const ropeStroke = (d, w = 7) => `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="${d}" stroke="var(--ink)" stroke-width="${w + 5}"/>
+      <path d="${d}" stroke="var(--paper)" stroke-width="${w}"/>
+      <path d="${d}" stroke="var(--ink)" stroke-width="${w}" stroke-dasharray="1.8 4.5" stroke-linecap="butt"/></g>`;
+  function hangHTML(photo, alt, o = {}) {
+    return `<div class="hang">
+      <svg class="peg" viewBox="0 0 44 26"><g fill="var(--paper)" stroke="var(--ink)" stroke-width="3" stroke-linecap="round">
+        <path d="M6 5 Q22 1 38 5" fill="none"/><circle cx="22" cy="13" r="7"/><circle cx="22" cy="13" r="2" fill="var(--ink)"/></g></svg>
+      <div class="swinger" data-swing${o.drop ? ' data-drop' : ''} role="img" aria-label="${esc(alt || '밧줄에 묶인 굴비')} · 잡고 흔들 수 있어요">
+        <i class="rope v"></i>
+        <div class="photo-frame crayon thick"${o.frameStyle ? ` style="${o.frameStyle}"` : ''}>
+          <img src="${photo}" alt="${esc(alt)}" draggable="false"${o.imgStyle ? ` style="${o.imgStyle}"` : ''}>
+          <i class="rope v"></i><i class="rope h"></i>
+          <svg class="rope-knot" viewBox="0 0 64 44">
+            ${ropeStroke('M32 22 C18 4 4 10 8 22 C4 34 18 40 32 22 C46 4 60 10 56 22 C60 34 46 40 32 22', 4)}
+            ${ropeStroke('M30 24 C26 32 22 38 16 43 M34 24 C38 32 42 38 48 43', 4)}
+            <g><ellipse cx="32" cy="22" rx="8" ry="7" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/><path d="M27 19 L36 26 M28 25 L35 18" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></g></svg>
+        </div>
+      </div>
+      ${o.hint ? '<p class="rope-hint">사진을 잡고 흔들어 보세요</p>' : ''}
+    </div>`;
+  }
+  // 진자 물리: 각도 θ, 각속도 ω. 손으로 잡으면 손가락 쪽으로 기울고, 놓으면 흔들흔들하다 멈춰요.
+  const swings = new WeakMap();
+  let swingLoop = 0, swingLast = 0;
+  function swingTick(now) {
+    const dt = Math.min(0.032, (now - (swingLast || now)) / 1000) || 0.016; swingLast = now;
+    const els = document.querySelectorAll('[data-swing]');
+    els.forEach(el => {
+      let st = swings.get(el);
+      if (!st) { st = { th: el.hasAttribute('data-drop') && !reduceMotion() ? 0.42 : 0, w: 0, held: false, t: Math.random() * 6 }; swings.set(el, st); }
+      st.t += dt;
+      if (!st.held) {
+        // 중력(복원력) + 공기저항. 거의 멈추면 아주 살짝 숨 쉬듯 흔들려요.
+        const k = 26, c = reduceMotion() ? 9 : 1.6;
+        st.w += (-k * Math.sin(st.th) - c * st.w) * dt;
+        st.th += st.w * dt;
+      }
+      const idle = reduceMotion() || st.held ? 0 : 0.012 * Math.sin(st.t * 1.4);
+      el.style.transform = `rotate(${(st.th + idle) * 57.2958}deg)`;
+    });
+    swingLoop = els.length ? requestAnimationFrame(swingTick) : 0;
+    if (!swingLoop) swingLast = 0;
+  }
+  function wakeSwing() { if (!swingLoop) swingLoop = requestAnimationFrame(swingTick); }
+  new MutationObserver(() => { if (document.querySelector('[data-swing]')) wakeSwing(); })
+    .observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest('[data-swing]'); if (!el || e.button > 0) return;
+    const st = swings.get(el) || { th: 0, w: 0, t: 0 }; swings.set(el, st);
+    const r = el.getBoundingClientRect();
+    // 회전 중심(밧줄이 걸린 못)은 swinger 맨 위 가운데. 회전을 되돌려 계산할 필요 없이 화면 좌표로 충분해요.
+    const px = r.left + r.width / 2, py = el.parentElement.getBoundingClientRect().top + 14;
+    const angleAt = (x, y) => Math.atan2(px - x, Math.max(40, y - py));
+    const grab = angleAt(e.clientX, e.clientY) - st.th;
+    let lastT = performance.now(), lastTh = st.th, moved = false;
+    st.held = true; st.w = 0; el.classList.add('held');
+    const move = ev => {
+      const now = performance.now(), want = angleAt(ev.clientX, ev.clientY) - grab;
+      const th = Math.max(-0.6, Math.min(0.6, want));
+      if (Math.abs(th - st.th) > 0.003) moved = true;
+      const dt = Math.max(0.008, (now - lastT) / 1000);
+      st.w = 0.6 * st.w + 0.4 * ((th - lastTh) / dt);   // 놓는 순간의 속도를 부드럽게
+      lastTh = st.th = th; lastT = now;
+    };
+    const up = () => {
+      st.held = false; el.classList.remove('held');
+      st.w = Math.max(-9, Math.min(9, st.w));
+      if (!moved) st.w += (e.clientX > px ? -1 : 1) * 2.2;   // 톡 치면 반대쪽으로 흔들
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    wakeSwing();
+  });
 
   // ── voice: recorded Typecast clips (캐스팅 다은) in voices/, plus a small "뿅" chime ──
   const VOICES = {
@@ -431,11 +517,7 @@
         <div class="logo">${icon('fish')}자린고비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="edit">${icon('pencil')}수정</button></div>
       </div>
-      <div class="hang">
-        <svg class="string" viewBox="0 0 120 46"><g style="filter:url(#crayon)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round">
-          <circle cx="60" cy="6" r="4"/><path d="M60 10 L18 44 M60 10 L102 44"/></g></svg>
-        <div class="photo-frame crayon thick ${justHung ? 'drop' : 'sway'}"><img src="${g.photo}" alt="${esc(g.name || '목표 물건 사진')}"></div>
-      </div>
+      ${hangHTML(g.photo, g.name || '목표 물건 사진', { drop: justHung, hint: true })}
       ${g.name ? `<p class="goal-name">${esc(g.name)}</p>` : ''}
       <div class="swap"><button class="iconbtn" data-go="goal">${icon('camera')}사진·가격 바꾸기</button></div>
       <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
@@ -1093,11 +1175,7 @@
     if (!g) {
       $app.innerHTML = `
         <div class="bar"><div class="logo">${icon('group')}그룹 굴비</div><button class="iconbtn" data-restart>${icon('restart')}처음으로</button></div>
-        <div class="hang">
-          <svg class="string" viewBox="0 0 120 46"><g style="filter:url(#crayon)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round">
-            <circle cx="60" cy="6" r="4"/><path d="M60 10 L18 44 M60 10 L102 44"/></g></svg>
-          <div class="photo-frame crayon thick" style="max-width:220px;margin:0 auto"><img src="${DEFAULT_PHOTO}" alt=""></div>
-        </div>
+        ${hangHTML(DEFAULT_PHOTO, '', { frameStyle: 'max-width:220px;margin:0 auto' })}
         <p class="screen-title" style="text-align:center">친구와 같이 굴비 걸기</p>
         <p class="lead" style="text-align:center">공동 목표를 정하고, 각자 아낀 돈을 함께 모아요.</p>
         <div class="row">
@@ -1140,11 +1218,7 @@
         <div class="logo">${icon('group')}그룹 굴비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="groupEdit">${icon('pencil')}수정</button></div>
       </div>
-      <div class="hang">
-        <svg class="string" viewBox="0 0 120 46"><g style="filter:url(#crayon)" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round">
-          <circle cx="60" cy="6" r="4"/><path d="M60 10 L18 44 M60 10 L102 44"/></g></svg>
-        <div class="photo-frame crayon thick"><img src="${g.photo}" alt="${esc(g.name)}" style="max-height:30vh"></div>
-      </div>
+      ${hangHTML(g.photo, g.name, { imgStyle: 'max-height:30vh' })}
       <p class="goal-name">${esc(g.name)}</p>
       <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
       <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
