@@ -46,14 +46,8 @@
   .swinger.held { cursor:grabbing; }
   .swinger img { -webkit-user-drag:none; pointer-events:none; }
   .photo-frame { padding:10px; }
-  /* 2D 새끼줄 한 줄: 못에서 내려와 물건 윗부분을 한 바퀴 감고 매듭. 굴비 엮듯 볏짚 색. */
-  .hang { --straw:#d6b36a; --straw-d:#8a6630; --straw-l:#ecd49a; }
-  .rope { position:absolute; pointer-events:none; z-index:1; border:2px solid var(--ink); border-radius:6px;
-    background:repeating-linear-gradient(60deg, var(--straw-d) 0 2px, var(--straw) 2px 5px, var(--straw-l) 5px 6.5px, var(--straw) 6.5px 8px); }
-  .rope-band { position:absolute; left:-5px; top:26px; width:calc(100% + 10px); height:28px; overflow:visible; pointer-events:none; z-index:1; }
-  .swinger > .rope.v { left:50%; width:12px; top:0; height:80px; transform:translateX(-50%) rotate(-.8deg);
-    background:repeating-linear-gradient(30deg, var(--straw-d) 0 2px, var(--straw) 2px 5px, var(--straw-l) 5px 6.5px, var(--straw) 6.5px 8px); }
-  .rope-knot { position:absolute; left:50%; top:34px; width:46px; height:70px; transform:translate(-50%,-20px); overflow:visible; pointer-events:none; z-index:2; }
+  /* 줄 한 가닥: 못에서 액자 위 테두리까지만. 사진은 가리지 않아요. 아이콘과 같은 크레용 선. */
+  .swinger .rope { position:absolute; left:50%; top:0; width:24px; height:52px; transform:translateX(-50%); overflow:visible; pointer-events:none; z-index:2; }
   .rope-hint { text-align:center; color:var(--mute); font-size:15px; margin-top:6px; }
   .photo-frame img { display:block; width:100%; height:auto; max-height:62vh; object-fit:contain; border-radius:6px; background:var(--soft); }
 
@@ -291,28 +285,16 @@
   const SAMPLE_PHOTO = 'instax-mini-13.jpg';
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ── 새끼줄에 묶인 굴비: 2D 새끼줄 한 줄로 물건을 묶어 걸고, 잡아서 흔들 수 있어요 ──
-  // 매듭 = 줄이 한 번 감긴 혹 + 삐져나온 볏짚 몇 가닥.
-  const ropeStroke = (d, w = 7, ns = false) => { const v = ns ? ' vector-effect="non-scaling-stroke"' : '';
-    return `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="${d}" stroke="var(--ink)" stroke-width="${w + 4}"${v}/>
-      <path d="${d}" stroke="var(--straw)" stroke-width="${w}"${v}/>
-      <path d="${d}" stroke="var(--straw-d)" stroke-width="${w}" stroke-dasharray="2 3.5" stroke-linecap="butt"${v}/></g>`; };
+  // ── 줄에 매달린 굴비: 못에 줄 한 가닥으로 걸려 있고, 잡아서 흔들 수 있어요 ──
   function hangHTML(photo, alt, o = {}) {
     return `<div class="hang">
-      <svg class="peg" viewBox="0 0 44 26"><g fill="var(--paper)" stroke="var(--ink)" stroke-width="3" stroke-linecap="round">
+      <svg class="peg" viewBox="0 0 44 26"><g style="filter:url(#crayon)" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round">
         <path d="M6 5 Q22 1 38 5" fill="none"/><circle cx="22" cy="13" r="7"/><circle cx="22" cy="13" r="2" fill="var(--ink)"/></g></svg>
       <div class="swinger" data-swing${o.drop ? ' data-drop' : ''} role="img" aria-label="${esc(alt || '밧줄에 묶인 굴비')} · 잡고 흔들 수 있어요">
-        <i class="rope v"></i>
+        <svg class="rope" viewBox="0 0 24 52"><g style="filter:url(#crayon)" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round">
+          <path d="M12 0 C10 16 14 30 12 42"/><circle cx="12" cy="46" r="4" fill="var(--paper)"/></g></svg>
         <div class="photo-frame crayon thick"${o.frameStyle ? ` style="${o.frameStyle}"` : ''}>
           <img src="${photo}" alt="${esc(alt)}" draggable="false"${o.imgStyle ? ` style="${o.imgStyle}"` : ''}>
-          <svg class="rope-band" viewBox="0 0 100 28" preserveAspectRatio="none">
-            ${ropeStroke('M0.5 2 C1.5 12 3 14 6 14 C30 15 40 9 50 8 C62 9 72 16 94 15 C97 15 99 12 99.5 3', 9, true)}</svg>
-          <svg class="rope-knot" viewBox="0 0 46 70">
-            ${ropeStroke('M25 22 C30 34 20 42 26 52 C29 57 27 61 24 64', 7)}
-            <g stroke="var(--straw-d)" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M24 64 L19 70 M24 64 L25 71 M24 64 L30 69"/></g>
-            ${ropeStroke('M14 20 C14 9 32 9 32 20 C32 30 14 30 14 20', 7)}
-            ${ropeStroke('M17 13 C24 17 24 23 29 27', 6)}</svg>
         </div>
       </div>
       ${o.hint ? '<p class="rope-hint">사진을 잡고 흔들어 보세요</p>' : ''}
