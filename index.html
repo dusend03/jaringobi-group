@@ -152,7 +152,14 @@
   .upload img { display:block; width:100%; height:auto; max-height:46vh; object-fit:contain; border-radius:6px; }
   .upload .ico { width:48px; height:48px; }
   .app { overflow-x:clip; } /* 흔들리는 사진이 화면을 옆으로 넓히지 않게 */
-  .field label.upload:not(:has(img)) { min-height:120px; } .field label.upload img { max-height:26vh; }
+  .field .upload:not(:has(img)) { min-height:150px; } .field .upload img { max-height:26vh; }
+  .save-row { display:flex; gap:8px; margin-top:4px; } .save-row #saveGoal { flex:1; } .save-row #sampleGoal { flex:none; padding:8px 12px; font-size:16px; }
+  button.upload { width:100%; border:none; font:inherit; color:var(--mute); }
+  .upload .up-t { font-size:24px; font-weight:700; color:var(--ink); }
+  .linked { display:flex; align-items:center; gap:6px; font-size:16px; margin:6px 2px 0; } .linked .ico { width:20px; height:20px; } .linked .undo { margin-left:4px; }
+  .pick-sheet { display:flex; flex-direction:column; gap:10px; text-align:left !important; }
+  .pick-sheet .t { font-size:26px; font-weight:700; text-align:center; } .pick-sheet .s { font-size:17px; color:var(--mute); word-break:keep-all; }
+  .pick-sheet .btn { width:100%; }
   .sample { display:flex; align-items:center; gap:12px; padding:12px 14px; margin:14px 0 4px; }
   .sample img { flex:none; width:76px; height:76px; object-fit:contain; border-radius:8px; background:#fff; }
   .sample .grow { flex:1; min-width:0; line-height:1.25; } .sample .name { font-size:22px; font-weight:700; word-break:keep-all; } .sample .amt { color:var(--mute); font-size:18px; }
@@ -315,6 +322,9 @@
   const DEFAULT_PHOTO = 'gulbi.svg';
   const SAMPLE_NAME = '인스탁스 미니13 클레이 화이트 세트', SAMPLE_PRICE = 174800;
   const SAMPLE_PHOTO = 'instax-mini-13.png';
+  const SAMPLE_LINK = 'https://link.coupang.com/a/i53nfLZmyO';
+  // 쿠팡 링크만 받아요(다른 주소는 버려요).
+  const coupangLink = v => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' && /^(link\.coupang\.com|(www\.|m\.)?coupang\.com|coupa\.ng)$/i.test(u.hostname) ? u.href : ''; } catch (e) { return ''; } };
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ── 줄에 매달린 굴비: 못에 줄 한 가닥으로 걸려 있고, 잡아서 흔들 수 있어요 ──
@@ -706,7 +716,7 @@
 
   // ── goal (create / edit) ──
   function renderGoal() {
-    draft = draft || { photo: state.goal?.photo || '', price: state.goal?.price || '', name: state.goal?.name || '' };
+    draft = draft || { photo: state.goal?.photo || '', price: state.goal?.price || '', name: state.goal?.name || '', link: state.goal?.link || '' };
     const first = !state.goal;
     $app.innerHTML = `
       <div class="bar">
@@ -714,19 +724,14 @@
         <button class="iconbtn" data-restart>${icon('restart')}처음으로</button>
       </div>
       <h2 class="screen-title">${first ? '굴비 달기' : '굴비 바꾸기'}</h2>
-      <div class="sample crayon alt">
-        <img src="${SAMPLE_PHOTO}" alt="">
-        <div class="grow"><div class="amt" style="font-size:16px">예시로 시작</div><div class="name">${SAMPLE_NAME}</div><div class="amt">${won(SAMPLE_PRICE)}</div></div>
-        <button class="btn ${first ? 'ink' : 'crayon'}" id="sampleGoal">바로 걸기</button>
-      </div>
-      <div class="section-title">${icon('camera')}${first ? '직접 올리기' : '직접 바꾸기'}</div>
       <div class="field">
         <label>사진</label>
-        <label class="upload crayon thick" for="photoIn">
-          ${draft.photo ? `<img src="${draft.photo}" alt="선택한 사진">` : `${icon('camera')}<span>눌러서 사진 올리기</span>`}
-        </label>
+        <button type="button" class="upload crayon thick" id="hangPick">
+          ${draft.photo ? `<img src="${esc(draft.photo)}" alt="선택한 사진">` : `${icon('fish')}<span class="up-t">굴비 달기</span><span>쿠팡 링크 또는 직접 사진·이름·가격</span>`}
+        </button>
         <input id="photoIn" type="file" accept="image/*" class="hidden">
-        <p class="note">${draft.photo ? '사진을 누르면 다른 사진으로 바꿀 수 있어요.' : '사진을 올리지 않으면 기본 굴비 그림으로 걸려요.'}</p>
+        <p class="note">${draft.photo ? '사진을 누르면 쿠팡 링크나 다른 사진으로 바꿀 수 있어요.' : '사진을 올리지 않으면 기본 굴비 그림으로 걸려요.'}</p>
+        ${draft.link ? `<p class="linked">${icon('link')}쿠팡 링크 연결됨 <button type="button" class="undo" id="unlink">빼기</button></p>` : ''}
       </div>
       <div class="field">
         <label for="nameIn">물건 이름 (선택)</label>
@@ -738,7 +743,10 @@
         <div class="input crayon alt" id="priceBox"><input id="priceIn" inputmode="numeric" placeholder="예: 400,000" value="${draft.price ? Number(draft.price).toLocaleString('ko-KR') : ''}"><span class="unit">원</span></div>
         <p class="err hidden" id="priceErr" role="alert">목표 가격을 적어야 굴비를 걸 수 있어요.</p>
       </div>
-      <button class="btn ink" id="saveGoal" style="width:100%;margin-top:4px">${icon('check')}${first ? '굴비 걸기' : '저장하고 걸기'}</button>
+      <div class="save-row">
+        <button class="btn ink" id="saveGoal">${icon('check')}${first ? '굴비 걸기' : '저장하고 걸기'}</button>
+        <button class="btn crayon alt" id="sampleGoal">예시용</button>
+      </div>
   ${first ? tabbar('home') : ''}
     `;
     document.getElementById('sampleGoal').addEventListener('click', () => {
@@ -753,6 +761,8 @@
       priceIn.value = draft.price ? draft.price.toLocaleString('ko-KR') : '';
       document.getElementById('priceErr').classList.add('hidden');
     });
+    document.getElementById('hangPick').addEventListener('click', openHangPick);
+    document.getElementById('unlink')?.addEventListener('click', () => { draft.link = ''; renderGoal(); });
     document.getElementById('photoIn').addEventListener('change', async e => {
       const f = e.target.files[0]; if (!f) return;
       try { draft.photo = await shrink(f); } catch (err) { return toast('이 사진은 열 수 없어요. JPG나 PNG로 올려 주세요.'); }
@@ -768,7 +778,7 @@
       }
       const prev = state.goal;
       const name = (draft.name || '').trim() || undefined;
-      state.goal = { photo: draft.photo || DEFAULT_PHOTO, price: draft.price, name };
+      state.goal = { photo: draft.photo || DEFAULT_PHOTO, price: draft.price, name, link: coupangLink(draft.link) || undefined };
       const prevDone = state.goalDone;
       // a new photo or price is a new goal: it drops in on home and gets its own "진짜 살 거야?"
       if (!prev || prev.photo !== state.goal.photo || prev.price !== state.goal.price) { delete state.goalDone; justHung = true; }
@@ -777,12 +787,53 @@
     });
   }
 
+  // 굴비 달기: 쿠팡 링크로 가져오기 / 직접 사진·이름·가격 넣기 중 고르기
+  function openHangPick() {
+    const el = document.createElement('div');
+    el.className = 'fanfare';
+    const pickView = () => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="굴비 달기">
+      <p class="t">굴비 달기</p>
+      <button class="btn ink" data-coupang>${icon('link')}쿠팡 링크 넣기</button>
+      <label class="btn crayon" for="photoIn" data-direct>${icon('camera')}직접 사진·이름·가격 넣기</label>
+      <button class="undo" data-no style="margin:6px auto 0">닫기</button></div>`;
+    const linkView = (err = '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="쿠팡 링크 넣기">
+      <p class="t">쿠팡 링크 넣기</p>
+      <p class="s">쿠팡 앱에서 ‘공유 → 링크 복사’ 한 주소를 붙여 넣어요.</p>
+      <div class="input crayon alt"><input id="cpIn" inputmode="url" placeholder="https://link.coupang.com/…" value="${esc(draft.link || '')}"></div>
+      <p class="err ${err ? '' : 'hidden'}" role="alert">${esc(err)}</p>
+      <div class="choices"><button class="btn crayon" data-back>뒤로</button><button class="btn ink" data-fetch>${icon('check')}가져오기</button></div></div>`;
+    el.innerHTML = pickView();
+    document.body.appendChild(el);
+    el.addEventListener('click', async e => {
+      if (e.target === el || e.target.closest('[data-no]')) return el.remove();
+      if (e.target.closest('[data-direct]')) return setTimeout(() => el.remove(), 0);
+      if (e.target.closest('[data-coupang]')) { el.innerHTML = linkView(); return el.querySelector('#cpIn').focus(); }
+      if (e.target.closest('[data-back]')) { el.innerHTML = pickView(); return; }
+      const fb = e.target.closest('[data-fetch]'); if (!fb) return;
+      const raw = el.querySelector('#cpIn').value, link = coupangLink((raw.match(/https:\/\/\S+/) || [raw])[0]);
+      if (!link) { el.innerHTML = linkView('쿠팡 상품 링크(https://link.coupang.com/…)를 넣어 주세요.'); return; }
+      fb.disabled = true; fb.textContent = '가져오는 중…';
+      draft.link = link;
+      let d = null;
+      try { d = await (await fetch(`api/coupang?url=${encodeURIComponent(link)}`)).json(); } catch (err) {}
+      el.remove();
+      if (d?.ok) {
+        if (d.image) draft.photo = d.image;
+        if (d.name) draft.name = d.name.slice(0, 40);
+        if (d.price) draft.price = d.price;
+        renderGoal(); toast('쿠팡에서 가져왔어요. 가격을 확인해 주세요');
+      } else {
+        renderGoal(); toast('링크는 연결했어요. 사진·이름·가격은 직접 넣어 주세요');
+      }
+    });
+  }
+
   // example goal: AirPods Max 2 (same as the slides) and a coffee habit, starting from 0원
   function loadSample() {
     const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
     const logs = {};
     state = {
-      goal: { photo: SAMPLE_PHOTO, price: SAMPLE_PRICE, name: SAMPLE_NAME },
+      goal: { photo: SAMPLE_PHOTO, price: SAMPLE_PRICE, name: SAMPLE_NAME, link: SAMPLE_LINK },
       habits: [ { id: 'coffee', name: '커피 안 사기', amount: 3000 } ],
       logs, extras: [], notify: state.notify, user: state.user, sound: state.sound, group: state.group,
     };
@@ -931,11 +982,14 @@
   };
   const buyButton = () => {
     const l = compareLinks(); if (!l) return '';
+    const cp = coupangLink(state.goal?.link);
     return `<div class="compare crayon alt">
       <p class="c-t">사기 전에 최저가부터</p>
       <p class="c-s" data-lowest>같은 물건을 더 싸게 사면, 그 차액도 아낀 돈이에요.</p>
       <div class="choices"><a class="btn ink" href="${esc(l.naver)}" target="_blank" rel="noopener noreferrer">네이버 최저가</a><a class="btn crayon" href="${esc(l.danawa)}" target="_blank" rel="noopener noreferrer">다나와 비교</a></div>
-      <p class="note">광고·제휴 링크가 아니라 수수료를 받지 않아요. 가격과 배송비는 판매처에서 확인하세요.</p></div>`;
+      ${cp ? `<a class="btn crayon alt" href="${esc(cp)}" target="_blank" rel="noopener noreferrer sponsored" style="width:100%;margin-top:8px">${icon('link')}쿠팡에서 보기</a>
+      <p class="note">쿠팡 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있어요. 네이버·다나와 링크는 수수료가 없어요.</p>`
+      : '<p class="note">광고·제휴 링크가 아니라 수수료를 받지 않아요. 가격과 배송비는 판매처에서 확인하세요.</p>'}</div>`;
   };
   // 네이버 쇼핑 오픈 API 키가 있으면(api/price) 지금 최저가와 목표가와의 차이를 보여 줘요. 없으면 링크만.
   let lowest = { key: '', data: null };
