@@ -175,11 +175,6 @@
   .pick-sheet { display:flex; flex-direction:column; gap:10px; text-align:left !important; }
   .pick-sheet .t { font-size:26px; font-weight:700; text-align:center; } .pick-sheet .s { font-size:17px; color:var(--mute); word-break:keep-all; }
   .pick-sheet .btn { width:100%; }
-  .cp-list { display:flex; flex-direction:column; gap:8px; max-height:52dvh; overflow:auto; padding:2px; }
-  .cp-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border:none; font:inherit; color:inherit; text-align:left; cursor:pointer; }
-  .cp-item img { flex:none; width:56px; height:56px; object-fit:contain; mix-blend-mode:multiply; }
-  .cp-item .n { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:16px; line-height:1.25; word-break:keep-all; }
-  .cp-item b { display:block; font-size:18px; }
   .sample { display:flex; align-items:center; gap:12px; padding:12px 14px; margin:14px 0 4px; }
   .sample img { flex:none; width:76px; height:76px; object-fit:contain; border-radius:8px; background:#fff; }
   .sample .grow { flex:1; min-width:0; line-height:1.25; } .sample .name { font-size:22px; font-weight:700; word-break:keep-all; } .sample .amt { color:var(--mute); font-size:18px; }
@@ -777,28 +772,21 @@
     });
   }
 
-  // 굴비 달기: 쿠팡에서 찾기(이름 검색 또는 링크) / 직접 사진·이름·가격 넣기 중 고르기
+  // 굴비 달기: 쿠팡 링크 넣기 / 직접 작성하기(사진·이름·가격) 중 고르기
   function openHangPick() {
     const el = document.createElement('div');
     el.className = 'fanfare';
-    let found = [];
     const pickView = () => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="굴비 달기">
       <p class="t">굴비 달기</p>
-      <button class="btn ink" data-coupang>${icon('link')}쿠팡에서 찾기</button>
+      <button class="btn ink" data-coupang>${icon('link')}쿠팡 링크 넣기</button>
       <button class="btn crayon" data-direct>${icon('pencil')}직접 작성하기</button>
       <button class="undo" data-no style="margin:6px auto 0">닫기</button></div>`;
-    const findView = (err = '', val = draft.link || draft.name || '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="쿠팡에서 찾기">
-      <p class="t">쿠팡에서 찾기</p>
-      <p class="s">물건 이름으로 검색하거나, 쿠팡 앱에서 ‘공유 → 링크 복사’ 한 주소를 붙여 넣어요.</p>
-      <div class="input crayon alt"><input id="cpIn" enterkeyhint="search" placeholder="예: 인스탁스 미니13 / https://link.coupang.com/…" value="${esc(val)}"></div>
+    const findView = (err = '', val = draft.link || '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="쿠팡 링크 넣기">
+      <p class="t">쿠팡 링크 넣기</p>
+      <p class="s">쿠팡 앱에서 ‘공유 → 링크 복사’ 한 주소를 붙여 넣어요.</p>
+      <div class="input crayon alt"><input id="cpIn" inputmode="url" enterkeyhint="done" placeholder="https://link.coupang.com/…" value="${esc(val)}"></div>
       <p class="err ${err ? '' : 'hidden'}" role="alert">${esc(err)}</p>
-      <div class="choices"><button class="btn crayon" data-back>뒤로</button><button class="btn ink" data-fetch>${icon('check')}찾기</button></div></div>`;
-    const listView = q => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="쿠팡 검색 결과">
-      <p class="t">어떤 걸 걸까요?</p>
-      <div class="cp-list">${found.map((it, i) => `<button class="cp-item crayon alt" data-pick="${i}">
-        <img src="${esc(it.image)}" alt=""><span><span class="n">${esc(it.name)}</span><b>${won(it.price)}</b></span></button>`).join('')}</div>
-      <p class="note">쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있어요. 가격은 바뀔 수 있어요.</p>
-      <div class="choices"><button class="btn crayon" data-again="${esc(q)}">다시 찾기</button></div></div>`;
+      <div class="choices"><button class="btn crayon" data-back>뒤로</button><button class="btn ink" data-fetch>${icon('check')}넣기</button></div></div>`;
     // 직접 작성하기: 사진 · 이름 · 가격을 한 번에
     const w = { photo: draft.photo, name: draft.name || '', price: draft.price || '' };
     const writeView = (err = '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="직접 작성하기">
@@ -828,22 +816,22 @@
     const run = async btn => {
       const raw = el.querySelector('#cpIn').value.trim();
       const link = coupangLink((raw.match(/https:\/\/\S+/) || [''])[0]);
-      if (!raw) { el.innerHTML = findView('물건 이름이나 쿠팡 링크를 넣어 주세요.'); return; }
-      btn.disabled = true; btn.textContent = '찾는 중…';
+      if (!link) { el.innerHTML = findView('쿠팡 상품 링크(https://link.coupang.com/…)를 넣어 주세요.', raw); return; }
+      btn.disabled = true; btn.textContent = '불러오는 중…';
+      draft.link = link;
       let d = null;
-      try { d = await (await fetch(`api/coupang?${link ? 'url' : 'q'}=${encodeURIComponent(link || raw.slice(0, 50))}`)).json(); } catch (err) {}
+      try { d = await (await fetch(`api/coupang?url=${encodeURIComponent(link)}`)).json(); } catch (err) {}
       if (!el.isConnected) return;
-      if (link) {
-        draft.link = link;
-        if (!d?.ok) return done('링크는 연결했어요. 사진·이름·가격은 직접 넣어 주세요');
+      if (d?.ok && d.price) {
         if (d.image) draft.photo = d.image;
         if (d.name) draft.name = d.name.slice(0, 40);
-        if (d.price) draft.price = d.price;
+        draft.price = d.price;
         return done('쿠팡에서 가져왔어요. 가격을 확인해 주세요');
       }
-      if (d?.ok && d.items?.length) { found = d.items; el.innerHTML = listView(raw); return; }
-      el.innerHTML = findView(d?.reason === 'no-key' ? '쿠팡 검색은 아직 준비 중이에요. 쿠팡 링크를 붙여 넣거나 직접 넣어 주세요.'
-        : d?.reason === 'empty' ? '검색 결과가 없어요. 다른 이름으로 찾아보세요.' : '지금은 쿠팡 검색이 안 돼요. 잠시 뒤에 다시 해 주세요.', raw);
+      // 못 읽어 오면 링크는 연결해 두고, 읽어 온 만큼 채운 채로 직접 작성하기로 이어가요.
+      if (d?.ok) { if (d.image) w.photo = d.image; if (d.name) w.name = d.name.slice(0, 40); }
+      el.innerHTML = writeView(); bindWrite();
+      toast('쿠팡 링크를 연결했어요. 나머지를 적어 주세요');
     };
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cpIn') run(el.querySelector('[data-fetch]')); });
     el.addEventListener('click', e => {
@@ -856,13 +844,6 @@
       }
       if (e.target.closest('[data-coupang]')) { el.innerHTML = findView(); return el.querySelector('#cpIn').focus(); }
       if (e.target.closest('[data-back]')) { el.innerHTML = pickView(); return; }
-      const ag = e.target.closest('[data-again]'); if (ag) { el.innerHTML = findView('', ag.dataset.again); return el.querySelector('#cpIn').focus(); }
-      const pk = e.target.closest('[data-pick]');
-      if (pk) {
-        const it = found[+pk.dataset.pick]; if (!it) return;
-        draft.photo = it.image; draft.name = it.name.slice(0, 40); draft.price = it.price; draft.link = coupangLink(it.url) || draft.link;
-        return done('쿠팡 상품을 걸었어요. 가격을 확인해 주세요');
-      }
       const fb = e.target.closest('[data-fetch]'); if (fb) run(fb);
     });
   }
