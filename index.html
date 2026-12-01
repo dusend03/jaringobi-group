@@ -51,36 +51,38 @@
     background:repeating-linear-gradient(35deg, var(--ink) 0 2px, var(--paper) 2px 5px); }
   .swinger img { flex:0 1 auto; min-height:0; max-width:100%; max-height:100%; object-fit:contain; margin-top:-2px;
     mix-blend-mode:multiply; -webkit-user-drag:none; pointer-events:none; }
-  .hero { display:flex; gap:12px; align-items:stretch; margin-bottom:6px; }
-  .hero .hang { flex:0 0 44%; }
-  .hero-info { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:4px; }
-  .hero-info .goal-name { text-align:left; font-size:19px; line-height:1.2; margin:0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .hero-info .amount { text-align:left; margin:2px 0 0; line-height:1.1; }
-  .hero-info .amount .now { font-size:30px; display:block; }
-  .hero-info .amount .goal { font-size:17px; }
-  .hero-info .track { height:22px; padding:4px; margin:4px 0 0; }
-  .hero-info .pct { font-size:15px; margin:2px 2px 0; } .hero-info .pct b { font-size:17px; }
-  .hero-info .times { font-size:16px; line-height:1.25; margin-top:2px; word-break:keep-all; }
-  .hero-info .times b { font-size:19px; }
-  .hero-info .times small { display:block; color:var(--mute); font-size:14px; }
   .hang.solo { width:200px; margin:0 auto 12px; }
-  /* 홈은 스크롤 없이 한 화면에 */
-  #app.home .bar { margin-bottom:6px; }
-  #app.home .section-title { margin:14px 4px 6px; font-size:20px; }
-  #app.home .ask { padding:10px 14px; margin-bottom:8px; }
-  #app.home .ask .q { font-size:20px; }
-  #app.home .ask .sub { font-size:15px; }
-  #app.home .choices { margin-top:8px; }
-  #app.home .choices .btn, #app.home #xOpen, #app.home #previewDone { padding:7px 8px; font-size:18px; }
-  #app.home .banner { margin:6px 0 4px; padding:10px 14px; }
-  #app.home .banner .b-art { width:72px; }
-  #app.home .banner .b-main { font-size:18px; margin-top:2px; } #app.home .banner .b-main br { display:none; }
-  #app.home .banner .b-prod, #app.home .banner .b-rate { font-size:16px; } #app.home .banner .b-rate b { font-size:19px; }
-  #app.home .banner .b-src { font-size:12px; margin-top:2px; }
-  #app.home .lock { padding:10px 14px 12px; margin:4px 0 8px; }
-  #app.home .lock .t { font-size:19px; }
-  #app.home .lock .two { margin:6px 0 8px; } #app.home .lock .two b { font-size:18px; }
-  #app.home #previewDone { margin-top:8px !important; }
+  .swinger .rope { height:clamp(30px, 13%, 64px); }
+
+  /* 홈 한 화면 = 사진 60% · 현황 20% · 오늘의 절약 20%(하단에 떠 있음) */
+  body:has(#app.home) { --toast-b:calc((100dvh - 128px) * .2 + 76px); }
+  #app.home { --usable:calc(100dvh - 16px - 50px - 62px - env(safe-area-inset-bottom, 0px));
+    padding-bottom:calc(var(--usable) * .2 + 90px + env(safe-area-inset-bottom, 0px)); }
+  #app.home .bar { margin-bottom:0; height:50px; }
+  #app.home .hero .hang { height:calc(var(--usable) * .6 - 8px); width:min(100%, calc(var(--usable) * .62)); margin:0 auto 8px; }
+  .status { height:calc(var(--usable) * .2); display:flex; flex-direction:column; justify-content:center; gap:2px; }
+  .status .goal-name { margin:0 8px; font-size:clamp(16px, 2.5dvh, 21px); line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .status .amount { margin:0; line-height:1.1; } .status .amount .now { font-size:clamp(24px, 4dvh, 34px); } .status .amount .goal { font-size:19px; }
+  .status .track { height:clamp(16px, 2.6dvh, 22px); padding:3px; margin:2px 4px 0; }
+  .status .pct { font-size:15px; margin:2px 6px 0; } .status .pct b { font-size:17px; }
+  #app.home .section-title { margin:18px 4px 8px; }
+  #app.home .lock { scroll-margin-bottom:calc(var(--usable) * .2 + 90px); }
+  .today-float { position:fixed; z-index:19; left:0; right:0; bottom:calc(60px + env(safe-area-inset-bottom, 0px));
+    max-width:480px; margin:0 auto; padding:0 max(12px, env(safe-area-inset-left, 0px)) 6px; background:var(--paper); }
+  .today-float .tf { height:calc(var(--usable) * .2 - 6px); max-height:62dvh; overflow:auto;
+    padding:8px 12px 10px; box-shadow:0 -6px 18px rgba(0,0,0,.08); display:flex; flex-direction:column; justify-content:center; gap:6px; }
+  .tf-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:18px; font-weight:700; }
+  .tf-head .ico { width:22px; height:22px; } .tf-head > span { display:flex; align-items:center; gap:6px; }
+  .tf-head .sum { font-size:16px; color:var(--mute); font-weight:400; } .tf-head .sum b { color:var(--ink); font-size:18px; }
+  .tf.open { height:auto; }
+  .tf .q { font-size:clamp(17px, 2.5dvh, 20px); font-weight:700; line-height:1.2; word-break:keep-all; }
+  .tf .q small { font-size:15px; color:var(--mute); font-weight:400; margin-left:4px; }
+  .tf .choices { margin-top:0; gap:8px; } .tf .choices .btn { padding:clamp(4px, 1dvh, 9px) 8px; font-size:18px; }
+  .tf-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:16px; }
+  .tf-row .tag { font-size:16px; } .tf-row .undo { margin-left:0; font-size:15px; }
+  .tf .choices .btn.sq { flex:none; aspect-ratio:1; padding:0; width:auto; align-self:stretch; min-width:44px; }
+  #app.home ~ .toast, body:has(#app.home) .toast { bottom:calc(var(--toast-b, 96px) + env(safe-area-inset-bottom, 0px)); }
+  .tf .field { margin-bottom:6px; }
 
   /* progress */
   .goal-name { text-align:center; font-size:22px; font-weight:700; margin:-4px 8px 4px; text-wrap:balance; word-break:keep-all; }
@@ -503,69 +505,27 @@
     const g = state.goal, sum = total(), dg = dailyGoal();
     const pct = g.price ? Math.min(100, sum / g.price * 100) : 0;
     const t = today(), log = state.logs[t] || {};
-    const asks = state.habits.map(h => {
-      const l = log[h.id];
-      if (!l) return `
-        <div class="ask crayon">
-          <p class="q">${esc(question(h.name))}</p>
-          <p class="sub">${esc(h.name)} · ${won(h.amount)}</p>
-          <div class="choices">
-            <button class="btn ink" data-log="${h.id}" data-v="1">${icon('check')}아꼈어</button>
-            <button class="btn crayon alt" data-log="${h.id}" data-v="0">${icon('x')}못 아꼈어</button>
-          </div>
-        </div>`;
-      return `
-        <div class="ask crayon alt">
-          <p class="sub">${esc(h.name)}</p>
-          <div class="done">${icon(l.s ? 'check' : 'x')}
-            <span class="tag">${l.s ? `아꼈어 · +${won(l.a)}` : '못 아꼈어'}</span>
-            <button class="undo" data-undo="${h.id}">다시 기록</button>
-          </div>
-        </div>`;
-    }).join('');
 
     $app.innerHTML = `
       <div class="bar">
         <div class="logo">${icon('fish')}자린고비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="edit">${icon('pencil')}수정</button></div>
       </div>
-      <div class="hero">
-        ${hangHTML(g.photo, g.name || '목표 물건 사진', { drop: justHung })}
-        <div class="hero-info">
-          ${g.name ? `<p class="goal-name">${esc(g.name)}</p>` : ''}
-          <div class="amount"><span class="now">${won(sum)}</span><span class="goal">/ ${won(g.price)}</span></div>
-          <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
-          <div class="pct"><span>달성률 <b>${pct >= 100 ? 100 : pct.toFixed(1)}%</b></span></div>
-          ${pct < 100 && dg ? `<p class="times"><b>${timesFor(g.price).toLocaleString('ko-KR')}${timesUnit()}</b> 참으면 굴비 GET
-            <small>남은 돈 ${won(Math.max(0, g.price - sum))} · ${timesFor(g.price - sum).toLocaleString('ko-KR')}${timesUnit()} 남음</small></p>`
-            : `<p class="times"><small>남은 돈 ${won(Math.max(0, g.price - sum))}</small></p>`}
-        </div>
+      <div class="hero">${hangHTML(g.photo, g.name || '목표 물건 사진', { drop: justHung })}</div>
+      <div class="status">
+        ${g.name ? `<p class="goal-name">${esc(g.name)}</p>` : ''}
+        <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
+        <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
+        <div class="pct"><span>달성률 <b>${pct >= 100 ? 100 : pct.toFixed(1)}%</b></span>${pct < 100 && dg
+          ? `<span><b>${timesFor(g.price - sum).toLocaleString('ko-KR')}${timesUnit()}</b> 더 참으면 굴비 GET</span>`
+          : `<span>남은 돈 ${won(Math.max(0, g.price - sum))}</span>`}</div>
       </div>
       ${pct >= 100 ? doneCard() : ''}
-      <div class="section-title">${icon('coin')}오늘의 절약</div>
-      ${asks || `<div class="empty crayon">아낄 소비를 먼저 정해 주세요.<br><br><button class="btn ink" data-go="habit" style="width:100%">${icon('plus')}아낄 소비 정하기</button></div>`}
-      ${(state.extras || []).filter(x => x.date === t).map(x => `
-        <div class="ask crayon alt">
-          <div class="done" style="margin-top:0">${icon('check')}
-            <span class="tag">${esc(x.name)} · +${won(x.amount)}</span>
-            <button class="undo" data-delx="${x.id}">지우기</button>
-          </div>
-        </div>`).join('')}
-      ${extraOpen ? `
-        <div class="ask crayon thick">
-          <p class="q" style="margin-bottom:10px">오늘 아낀 소비</p>
-          <div class="field"><div class="input crayon"><input id="xName" placeholder="점심 도시락 싸가서" maxlength="24" value="${esc(extraDraft.name)}"></div></div>
-          <div class="field"><div class="input crayon alt"><input id="xAmt" inputmode="numeric" placeholder="10,000" value="${extraDraft.amount ? extraDraft.amount.toLocaleString('ko-KR') : ''}"><span class="unit">원 아낌</span></div></div>
-          <div class="choices">
-            <button class="btn ink" id="xSave">${icon('check')}기록</button>
-            <button class="btn crayon alt" id="xCancel">취소</button>
-          </div>
-        </div>`
-      : `<button class="btn crayon" id="xOpen" style="width:100%;margin-top:4px">${icon('plus')}오늘 아낀 소비</button>`}
       <div class="section-title">${icon('lock')}모은 돈은 미래로</div>
       ${lockCard()}
       ${savingsBanner()}
       ${pct < 100 ? `<button class="btn crayon alt" id="previewDone" style="width:100%;margin-top:12px;font-size:18px">${icon('fish')}다 모으면 어떻게 될까? 미리 보기</button>` : ''}
+      ${todayFloat()}
       ${tabbar('home')}
     `;
     justHung = false;
@@ -582,6 +542,30 @@
     fillLowest();
   }
   let justHung = false;
+
+  // 하단에 떠 있는 '오늘의 절약': 아직 안 물어본 소비 하나씩, 다 기록하면 오늘 요약.
+  function todayFloat() {
+    const t = today(), log = state.logs[t] || {};
+    const extras = (state.extras || []).filter(x => x.date === t);
+    const next = state.habits.find(h => !log[h.id]);
+    const head = `<div class="tf-head"><span>${icon('coin')}오늘의 절약 <span class="sum">· <b>+${won(dayTotal(t))}</b></span></span></div>`;
+    const plus = `<button class="btn crayon sq" id="xOpen" aria-label="오늘 아낀 소비 직접 기록">${icon('plus')}</button>`;
+    let body;
+    if (extraOpen) body = `
+      <div class="field"><div class="input crayon"><input id="xName" placeholder="점심 도시락 싸가서" maxlength="24" value="${esc(extraDraft.name)}"></div></div>
+      <div class="field"><div class="input crayon alt"><input id="xAmt" inputmode="numeric" placeholder="10,000" value="${extraDraft.amount ? extraDraft.amount.toLocaleString('ko-KR') : ''}"><span class="unit">원 아낌</span></div></div>
+      <div class="choices"><button class="btn ink" id="xSave">${icon('check')}기록</button><button class="btn crayon alt" id="xCancel">취소</button></div>`;
+    else if (!state.habits.length) body = `<button class="btn ink" data-go="habit" style="width:100%">${icon('plus')}아낄 소비 정하기</button>`;
+    else {
+      const done = state.habits.filter(h => log[h.id]).map(h => `<span class="tag">${esc(h.name)} ${log[h.id].s ? `+${won(log[h.id].a)}` : '✕'}</span><button class="undo" data-undo="${h.id}">다시</button>`)
+        .concat(extras.map(x => `<span class="tag">${esc(x.name)} +${won(x.amount)}</span><button class="undo" data-delx="${x.id}">지우기</button>`)).join('');
+      body = (next ? `<p class="q">${esc(question(next.name))}<small>${won(next.amount)}</small></p>
+        <div class="choices"><button class="btn ink" data-log="${next.id}" data-v="1">${icon('check')}아꼈어</button><button class="btn crayon alt" data-log="${next.id}" data-v="0">${icon('x')}못 아꼈어</button>${plus}</div>`
+        : `<div class="choices" style="align-items:center"><p class="q" style="flex:1">오늘 다 기록했어요!</p>${plus}</div>`)
+        + (done ? `<div class="tf-row">${done}</div>` : '');
+    }
+    return `<div class="today-float"><div class="tf crayon thick${extraOpen ? ' open' : ''}">${head}${body}</div></div>`;
+  }
 
   // shown on home once the goal is full: ask "진짜 살 거야?", or show what was decided
   function doneCard() {
@@ -644,7 +628,7 @@
     el.querySelector('[data-yes]').focus();
   }
   // 방금 아꼈다면 묶어두기 카드가 보이게 살짝 내려요.
-  const showLock = () => document.getElementById('lockCard')?.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
+  const showLock = () => !document.querySelector('.today-float') && document.getElementById('lockCard')?.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
 
   const tabbar = on => `
     <nav class="tabbar" aria-label="탭"><div class="inner">
