@@ -214,8 +214,20 @@
   .chip.done { background:var(--ink); color:var(--paper); border-radius:255px 18px 225px 18px / 18px 225px 18px 255px; }
   .poke { flex:none; padding:8px 14px; font-size:18px; }
   .poke[disabled] { color:var(--mute); cursor:default; }
-  .member { flex-wrap:wrap; }
-  .member .share { flex-basis:100%; }
+  /* 친구 카드: 작게, 가로로 나란히(옆으로 밀어서 봐요) */
+  .members { display:flex; gap:10px; overflow-x:auto; padding:4px 2px 10px; margin:0 -2px 6px; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; }
+  .members .member { flex:0 0 128px; flex-direction:column; align-items:stretch; gap:4px; padding:10px; margin:0; scroll-snap-align:start; }
+  .members .m-top { display:flex; align-items:center; justify-content:space-between; gap:4px; min-height:36px; }
+  .members .avatar { width:36px; height:36px; font-size:18px; }
+  .members .tag { margin:0; font-size:13px; padding:0 5px; }
+  .members .who .name { font-size:18px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .members .who .amt { font-size:15px; }
+  .members .mini { height:11px; margin-top:2px; }
+  .members .share-line { font-size:13px; line-height:1.2; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .members .poke, .members .chip { width:100%; justify-content:center; text-align:center; padding:5px 4px; font-size:15px; margin-top:2px; }
+  .members .poke .ico { width:20px; height:20px; }
+  .members .invite { border:none; font:inherit; color:var(--mute); cursor:pointer; align-items:center; justify-content:center; font-size:16px; font-weight:700; }
+  .members .invite .ico { width:30px; height:30px; }
   .mini { height:14px; padding:2px; margin-top:6px; position:relative; }
   .mini .f { height:100%; border-radius:6px 2px 7px 2px; background:repeating-linear-gradient(-55deg, var(--ink) 0 3px, transparent 3px 7px); }
   .mini.late .f { background:repeating-linear-gradient(-55deg, var(--mute) 0 2px, transparent 2px 9px); }
@@ -1305,21 +1317,21 @@
     const shareBar = (x) => {
       const st = sp.status(x), p = Math.min(100, x.saved / sp.share * 100);
       return `<div class="share"><div class="mini crayon ${st === 'late' ? 'late' : ''}"><div class="f" style="width:${p}%"></div></div>
-        <div class="share-line">내 몫 ${won(sp.share)} 중 ${p >= 100 ? '다 채웠어요 ✔' : `${Math.round(p)}% · ${won(Math.ceil(sp.share - x.saved))} 남음`}</div></div>`;
+        <div class="share-line">${p >= 100 ? '몫 다 채움 ✔' : `${Math.round(p)}% · ${won(Math.ceil(sp.share - x.saved))} 남음`}</div></div>`;
     };
     const rows = g.members.map(m => {
       const done = m.today?.date === d && m.today.s, poked = m.pokedOn === d, st = sp.status(m);
-      const tag = st === 'late' ? `<span class="tag late">몫 뒤처짐</span>` : st === 'done' ? `<span class="tag">몫 완료</span>` : '';
+      const tag = st === 'late' ? `<span class="tag late">뒤처짐</span>` : st === 'done' ? `<span class="tag">완료</span>` : '';
       const action = st === 'late' && !done
-        ? `<button class="btn ink poke" data-nudge="${m.id}">${icon('poke')}${m.nudgedOn === d ? '또 보내기' : '독촉'}</button>`
+        ? `<button class="btn ink poke" data-nudge="${m.id}">${icon('poke')}${m.nudgedOn === d ? '또' : '독촉'}</button>`
         : done ? `<span class="chip done">오늘 아꼈어</span>`
-        : `<button class="btn crayon poke" data-poke="${m.id}" ${poked ? 'disabled' : ''}>${icon('poke')}${poked ? '콕 찔렀어' : '콕'}</button>`;
+        : `<button class="btn crayon poke" data-poke="${m.id}" ${poked ? 'disabled' : ''}>${icon('poke')}${poked ? '찔렀어' : '콕'}</button>`;
       return `
         <div class="member crayon alt" data-member="${m.id}">
-          <div class="avatar">${esc(initial(m.name))}</div>
-          <div class="who"><div class="name">${esc(m.name)}${tag}</div><div class="amt">${won(m.saved)} 모음</div></div>
-          ${action}
+          <div class="m-top"><div class="avatar">${esc(initial(m.name))}</div>${tag}</div>
+          <div class="who"><div class="name">${esc(m.name)}</div><div class="amt">${won(m.saved)}</div></div>
           ${shareBar(m)}
+          ${action}
         </div>`;
     }).join('');
     const lateList = g.members.filter(m => sp.status(m) === 'late');
@@ -1339,14 +1351,16 @@
       ${pct >= 100 ? `<div class="cheer crayon">다 같이 굴비를 모았어요! 🎉</div>` : ''}
       <div class="section-title">${icon('group')}함께 모으는 친구 ${g.members.length + 1}명</div>
       <p class="note" style="margin:-4px 6px 10px">${sp.n}명이 똑같이 나누면 1인당 <b>${won(sp.share)}</b>${lateList.length ? ` · 몫이 뒤처진 친구 ${lateList.length}명` : ''}</p>
-      <div class="member crayon">
-        <div class="avatar">나</div>
-        <div class="who"><div class="name">나</div><div class="amt">${won(mine)} 모음</div></div>
-        ${meDone ? `<span class="chip done">오늘 아꼈어</span>` : `<span class="chip">아직</span>`}
-        ${shareBar({ id: MY_ID, saved: mine })}
+      <div class="members">
+        <div class="member crayon">
+          <div class="m-top"><div class="avatar">나</div></div>
+          <div class="who"><div class="name">나</div><div class="amt">${won(mine)}</div></div>
+          ${shareBar({ id: MY_ID, saved: mine })}
+          ${meDone ? `<span class="chip done">오늘 아꼈어</span>` : `<span class="chip">아직</span>`}
+        </div>
+        ${rows}
+        <button class="member invite crayon" id="inviteBtn">${icon('plus')}<span>친구 초대</span></button>
       </div>
-      ${rows}
-      <button class="btn ink" id="inviteBtn" style="width:100%;margin-top:4px">${icon('link')}친구 초대</button>
       <p class="note" style="text-align:center">내가 ‘오늘의 절약’에 적은 돈은 그룹에도 함께 모여요.</p>
       ${todayFloat()}
       ${tabbar('group')}`;
