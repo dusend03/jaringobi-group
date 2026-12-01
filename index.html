@@ -73,9 +73,6 @@
     max-width:480px; margin:0 auto; padding:0 max(12px, env(safe-area-inset-left, 0px)) 6px; background:var(--paper); }
   .today-float .tf { height:calc(var(--usable) * .2 - 6px); max-height:62dvh; overflow:auto;
     padding:8px 12px 10px; box-shadow:0 -6px 18px rgba(0,0,0,.08); display:flex; flex-direction:column; justify-content:center; gap:6px; }
-  .tf-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:18px; font-weight:700; }
-  .tf-head .ico { width:22px; height:22px; } .tf-head > span { display:flex; align-items:center; gap:6px; }
-  .tf-head .sum { font-size:16px; color:var(--mute); font-weight:400; } .tf-head .sum b { color:var(--ink); font-size:18px; }
   .tf.open { height:auto; }
   .tf .q { font-size:clamp(17px, 2.5dvh, 20px); font-weight:700; line-height:1.2; word-break:keep-all; }
   .tf .q small { font-size:15px; color:var(--mute); font-weight:400; margin-left:4px; }
@@ -499,13 +496,14 @@
   };
 
   // "커피 안 사기" → "오늘 커피값 아꼈어?"
-  function question(name) {
-    const n = name.trim();
+  // amount를 주면 '오늘 커피값 3,000원 아꼈어?'처럼 금액까지 한 줄로
+  function question(name, amount) {
+    const n = name.trim(), a = amount ? ` ${won(amount)}` : '';
     let m = n.match(/^(.+?)\s*안\s*사(기)?$/);
-    if (m) return `오늘 ${m[1]}값 아꼈어?`;
+    if (m) return `오늘 ${m[1]}값${a} 아꼈어?`;
     m = n.match(/^(.+?)\s*안\s*(타|먹|하|시키|가)(기)?$/);
-    if (m) return `오늘 ${m[1]} 참았어?`;
-    return `오늘 ‘${n}’ 지켰어?`;
+    if (m) return `오늘 ${m[1]}${a} 참았어?`;
+    return `오늘 ‘${n}’ 지켰어?${amount ? ` (${won(amount)})` : ''}`;
   }
 
   // ── routing ──
@@ -574,7 +572,6 @@
     const t = today(), log = state.logs[t] || {};
     const extras = (state.extras || []).filter(x => x.date === t);
     const next = state.habits.find(h => !log[h.id]);
-    const head = `<div class="tf-head"><span>${icon('coin')}오늘의 절약 <span class="sum">· <b>+${won(dayTotal(t))}</b></span></span></div>`;
     const plus = `<button class="btn crayon sq" id="xOpen" aria-label="오늘 아낀 소비 직접 기록">${icon('plus')}</button>`;
     let body;
     if (extraOpen) body = `
@@ -585,12 +582,12 @@
     else {
       const done = state.habits.filter(h => log[h.id]).map(h => `<span class="tag">${esc(h.name)} ${log[h.id].s ? `+${won(log[h.id].a)}` : '✕'}</span><button class="undo" data-undo="${h.id}">다시</button>`)
         .concat(extras.map(x => `<span class="tag">${esc(x.name)} +${won(x.amount)}</span><button class="undo" data-delx="${x.id}">지우기</button>`)).join('');
-      body = (next ? `<p class="q">${esc(question(next.name))}<small>${won(next.amount)}</small></p>
+      body = (next ? `<p class="q">${esc(question(next.name, next.amount))}</p>
         <div class="choices"><button class="btn ink" data-log="${next.id}" data-v="1">${icon('check')}아꼈어</button><button class="btn crayon alt" data-log="${next.id}" data-v="0">${icon('x')}못 아꼈어</button>${plus}</div>`
-        : `<div class="choices" style="align-items:center"><p class="q" style="flex:1">오늘 다 기록했어요!</p>${plus}</div>`)
+        : `<div class="choices" style="align-items:center"><p class="q" style="flex:1">${dayTotal(t) ? `오늘 ${won(dayTotal(t))} 아꼈어요!` : '오늘 다 기록했어요!'}</p>${plus}</div>`)
         + (done ? `<div class="tf-row">${done}</div>` : '');
     }
-    return `<div class="today-float"><div class="tf crayon thick${extraOpen ? ' open' : ''}">${head}${body}</div></div>`;
+    return `<div class="today-float"><div class="tf crayon thick${extraOpen ? ' open' : ''}">${body}</div></div>`;
   }
 
   // shown on home once the goal is full: ask "진짜 살 거야?", or show what was decided
