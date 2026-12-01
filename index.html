@@ -268,6 +268,8 @@
   .shake { animation:shake .45s ease; }
   @keyframes shake { 20%,60% { transform:translateX(-8px) rotate(-2deg) } 40%,80% { transform:translateX(8px) rotate(2deg) } }
   .lock { padding:14px 16px 16px; margin:4px 0 14px; scroll-margin-bottom:112px; }
+  .lock-btns { margin-top:0; } .lock-btns .btn { text-decoration:none; font-size:18px; } .lock-btns a.btn { flex:.8; }
+  .lock-row { display:flex; gap:8px; margin:14px 0 0; } .lock-row .btn { text-decoration:none; font-size:17px; padding:9px 8px; white-space:nowrap; }
   .lock-pop { text-align:left !important; } .lock.pop { padding:0; margin:0; } .lock.pop .t { text-align:center; margin-bottom:2px; }
   .lock .t { font-size:23px; font-weight:700; line-height:1.25; word-break:keep-all; text-wrap:balance; }
   .lock .two { display:flex; gap:10px; margin:10px 0 12px; }
@@ -546,6 +548,10 @@
           : `<span>남은 돈 ${won(Math.max(0, g.price - sum))}</span>`}</div>
       </div>
       ${pct >= 100 ? doneCard() : ''}
+      <div class="lock-row">
+        <a class="btn crayon" href="${SAFEBOX_URL}" target="_blank" rel="noopener noreferrer">${icon('link')}세이프박스 열기</a>
+        ${toLock() ? `<button class="btn ink" id="lockOpenHome">${icon('lock')}${won(toLock())} 묶기</button>` : ''}
+      </div>
       ${savingsBanner()}
       ${pct < 100 ? `<button class="btn crayon alt" id="previewDone" style="width:100%;margin-top:12px;font-size:18px">${icon('fish')}다 모으면 어떻게 될까? 미리 보기</button>` : ''}
       ${todayFloat()}
@@ -555,6 +561,7 @@
     bindExtra();
     document.getElementById('askBuy')?.addEventListener('click', () => openDecide());
     document.getElementById('previewDone')?.addEventListener('click', () => openDecide(true));
+    document.getElementById('lockOpenHome')?.addEventListener('click', openLock);
     fillLowest();
   }
   let justHung = false;
@@ -572,7 +579,7 @@
       <div class="choices"><button class="btn ink" id="xSave">${icon('check')}기록</button><button class="btn crayon alt" id="xCancel">취소</button></div>`;
     else if (!state.habits.length) body = `<button class="btn ink" data-go="habit" style="width:100%">${icon('plus')}아낄 소비 정하기</button>`;
     else {
-      const done = state.habits.filter(h => log[h.id]).map(h => `<span class="tag">${esc(h.name)} ${log[h.id].s ? `+${won(log[h.id].a)}` : '✕'}</span><button class="undo" data-undo="${h.id}">다시</button>`)
+      const done = state.habits.filter(h => log[h.id]).map(h => `<span class="tag">${esc(h.name)} ${log[h.id].s ? `+${won(log[h.id].a)}` : '✕'}</span><button class="undo" data-undo="${h.id}">되돌리기</button>`)
         .concat(extras.map(x => `<span class="tag">${esc(x.name)} +${won(x.amount)}</span><button class="undo" data-delx="${x.id}">지우기</button>`)).join('');
       body = (next ? `<p class="q">${esc(question(next.name, next.amount))}</p>
         <div class="choices"><button class="btn ink" data-log="${next.id}" data-v="1">${icon('check')}아꼈어</button><button class="btn crayon alt" data-log="${next.id}" data-v="0">${icon('x')}못 아꼈어</button>${plus}</div>`
@@ -603,7 +610,7 @@
     return `<div class="lock${pop ? ' pop' : ' crayon'}" id="lockCard">
       <p class="t">${esc(title)}</p>
       <div class="two"><span class="crayon alt">아낀 돈<b>${won(sum)}</b></span><span class="crayon">실제로 묶은 돈<b>${won(done)}</b></span></div>
-      ${left ? `<button class="btn ink" id="lockOpen" style="width:100%">${icon('lock')}진짜로 묶어두기</button>` : ''}
+      ${left ? `<div class="choices lock-btns"><a class="btn crayon" href="${SAFEBOX_URL}" target="_blank" rel="noopener noreferrer">${icon('link')}세이프박스</a><button class="btn ink" id="lockOpen">${icon('lock')}진짜로 묶어두기</button></div>` : ''}
       <div class="row-end"><p class="note">자린고비는 돈을 보관하지 않아요.</p>${done ? '<button class="undo" id="lockUndo">마지막 기록 지우기</button>' : ''}</div>
     </div>`;
   }
