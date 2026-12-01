@@ -51,8 +51,10 @@
     background:repeating-linear-gradient(35deg, var(--ink) 0 2px, var(--paper) 2px 5px); }
   .swinger img { flex:0 1 auto; min-height:0; max-width:100%; max-height:100%; object-fit:contain; margin-top:-2px;
     mix-blend-mode:multiply; -webkit-user-drag:none; pointer-events:none; }
+  .goal-name .dday { color:var(--mute); }
   .hang-empty .hang { height:min(48dvh, 380px); width:min(100%, 340px); margin:8px auto 14px; }
-  .swinger .rope { height:clamp(30px, 13%, 64px); }
+  /* 밧줄이 남는 공간의 절반을 채워서, 가로로 긴 사진도 액자 가운데쯤 매달려요 */
+  .swinger .rope { height:auto; flex:1 1 0; min-height:30px; } .swinger .sw-pad { flex:1 1 0; }
 
   /* 홈 한 화면 = 사진 60% · 현황 20% · 오늘의 절약 20%(하단에 떠 있음) */
   body:has(#app.home) { --toast-b:calc((100dvh - 128px) * .2 + 76px); }
@@ -337,7 +339,7 @@
     return `<div class="hang crayon thick${o.solo ? ' solo' : ''}">
       <div class="stage">
         <div class="swinger" data-swing${o.drop ? ' data-drop' : ''} role="img" aria-label="${esc(alt || '줄에 매달린 굴비')}">
-          <i class="rope"></i><img src="${photo}" alt="${esc(alt)}" draggable="false">
+          <i class="rope"></i><img src="${photo}" alt="${esc(alt)}" draggable="false"><i class="sw-pad"></i>
         </div>
       </div>
       <svg class="peg" viewBox="0 0 22 16"><g style="filter:url(#crayon)" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round">
@@ -1160,7 +1162,7 @@
   const initial = n => [...n.trim()][0] || '?';
   function sampleGroup() {
     state.group = {
-      name: '제주도 같이 가자', price: 600000, photo: DEFAULT_PHOTO, createdAt: today(),
+      name: '제주도 같이 가자', price: 600000, photo: DEFAULT_PHOTO, createdAt: today(), due: dayPlus(45),
       members: [
         { id: 'jimin', name: '지민', saved: 84000, habit: { name: '배달 안 시키기', amount: 15000 }, today: { date: today(), s: true, a: 15000 } },
         { id: 'seojun', name: '서준', saved: 51000, habit: { name: '택시 안 타기', amount: 12000 } },
@@ -1172,6 +1174,14 @@
 
   // ── 1/n: everyone's fair share of the goal, and who is behind it ──
   const MY_ID = 'me';
+  // 그룹 목표 날짜 → D-00 / D-DAY / D+00
+  const ddayOf = due => {
+    if (!due) return '';
+    const [y, m, d] = due.split('-').map(Number), t = new Date(); t.setHours(0, 0, 0, 0);
+    const n = Math.round((new Date(y, m - 1, d) - t) / 86400000);
+    return n > 0 ? `D-${n}` : n === 0 ? 'D-DAY' : `D+${-n}`;
+  };
+  const dayPlus = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
   function splitInfo(g) {
     const n = g.members.length + 1, share = g.price / n, mine = myGroupSaved();
     const all = [{ id: MY_ID, saved: mine }, ...g.members.map(m => ({ id: m.id, saved: m.saved }))];
@@ -1301,7 +1311,7 @@
       </div>
       <div class="hero">${hangHTML(g.photo, g.name)}</div>
       <div class="status">
-        <p class="goal-name">${esc(g.name)}</p>
+        <p class="goal-name">${esc(g.name)}${g.due ? ` <span class="dday">(${ddayOf(g.due)})</span>` : ''}</p>
         <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
         <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
         <div class="pct"><span>달성률 <b>${pct >= 100 ? 100 : pct.toFixed(1)}%</b></span><span>${myGap > 0 ? `내 몫 <b>${won(myGap)}</b> 남음` : '내 몫은 다 채웠어요 👏'}</span></div>
@@ -1345,7 +1355,7 @@
   const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
   function openInvite() {
     const g = state.group;
-    const link = `${location.origin}${location.pathname}#invite-${enc({ n: g.name, p: g.price })}`;
+    const link = `${location.origin}${location.pathname}#invite-${enc({ n: g.name, p: g.price, d: g.due })}`;
     const el = document.createElement('div');
     el.className = 'veil';
     el.innerHTML = `
@@ -1379,7 +1389,7 @@
 
   function renderGroupEdit() {
     const g = state.group;
-    draft = draft || { name: g?.name || '', price: g?.price || '', photo: g?.photo || '' };
+    draft = draft || { name: g?.name || '', price: g?.price || '', photo: g?.photo || '', due: g?.due || '' };
     $app.innerHTML = `
       <div class="bar"><button class="iconbtn" data-go="group">${icon('back')}뒤로</button></div>
       <h2 class="screen-title">${g ? '그룹 목표 수정' : '그룹 만들기'}</h2>
@@ -1391,6 +1401,11 @@
       <div class="field">
         <label for="gPrice">공동 목표 금액</label>
         <div class="input crayon alt"><input id="gPrice" inputmode="numeric" placeholder="600,000" value="${draft.price ? Number(draft.price).toLocaleString('ko-KR') : ''}"><span class="unit">원</span></div>
+      </div>
+      <div class="field">
+        <label for="gDue">목표 날짜 (선택)</label>
+        <div class="input crayon"><input id="gDue" type="date" min="${today()}" value="${esc(draft.due || '')}"></div>
+        <p class="note">정하면 그룹 이름 옆에 D-day가 보여요.</p>
       </div>
       <div class="field">
         <label>사진</label>
@@ -1405,6 +1420,8 @@
     const n = document.getElementById('gName'), p = document.getElementById('gPrice');
     n.addEventListener('input', () => { draft.name = n.value; });
     p.addEventListener('input', () => { draft.price = digits(p.value); p.value = draft.price ? draft.price.toLocaleString('ko-KR') : ''; });
+    const du = document.getElementById('gDue');
+    du.addEventListener('change', () => { draft.due = /^\d{4}-\d{2}-\d{2}$/.test(du.value) ? du.value : ''; });
     document.getElementById('gPhoto').addEventListener('change', async e => {
       const f = e.target.files[0]; if (!f) return;
       draft.photo = await shrink(f); renderGroupEdit();
@@ -1412,8 +1429,8 @@
     document.getElementById('gSave').addEventListener('click', () => {
       if (!draft.price) return toast('공동 목표 금액을 적어 주세요.');
       const name = draft.name.trim() || '우리 그룹';
-      if (g) Object.assign(g, { name, price: draft.price, photo: draft.photo || DEFAULT_PHOTO });
-      else state.group = { name, price: draft.price, photo: draft.photo || DEFAULT_PHOTO, createdAt: today(), members: [] };
+      if (g) Object.assign(g, { name, price: draft.price, photo: draft.photo || DEFAULT_PHOTO, due: draft.due || undefined });
+      else state.group = { name, price: draft.price, photo: draft.photo || DEFAULT_PHOTO, createdAt: today(), due: draft.due || undefined, members: [] };
       if (!save()) return;
       toast(g ? '저장했어요' : '그룹을 만들었어요'); go('group');
     });
@@ -1578,7 +1595,7 @@
     try {
       const o = dec(inv[1]);
       if (!state.group) {
-        state.group = { name: String(o.n).slice(0, 20), price: Number(o.p) || 0, photo: DEFAULT_PHOTO, createdAt: today(),
+        state.group = { name: String(o.n).slice(0, 20), price: Number(o.p) || 0, photo: DEFAULT_PHOTO, createdAt: today(), due: /^\d{4}-\d{2}-\d{2}$/.test(o.d || '') ? o.d : undefined,
           members: [{ id: 'host', name: '초대한 친구', saved: 0, habit: { name: '커피 안 사기', amount: 3000 } }] };
         save();
       }
