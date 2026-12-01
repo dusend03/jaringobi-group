@@ -51,7 +51,7 @@
     background:repeating-linear-gradient(35deg, var(--ink) 0 2px, var(--paper) 2px 5px); }
   .swinger img { flex:0 1 auto; min-height:0; max-width:100%; max-height:100%; object-fit:contain; margin-top:-2px;
     mix-blend-mode:multiply; -webkit-user-drag:none; pointer-events:none; }
-  .hang.solo { width:200px; margin:0 auto 12px; }
+  .hang-empty .hang { height:min(48dvh, 380px); width:min(100%, 340px); margin:8px auto 14px; }
   .swinger .rope { height:clamp(30px, 13%, 64px); }
 
   /* 홈 한 화면 = 사진 60% · 현황 20% · 오늘의 절약 20%(하단에 떠 있음) */
@@ -693,7 +693,7 @@
 
   function bindExtra() {
     document.getElementById('xOpen')?.addEventListener('click', () => {
-      extraOpen = true; renderHome(); document.getElementById('xName').focus();
+      extraOpen = true; render(); document.getElementById('xName').focus();
     });
     if (!extraOpen) return;
     const n = document.getElementById('xName'), a = document.getElementById('xAmt');
@@ -703,7 +703,7 @@
       a.value = extraDraft.amount ? extraDraft.amount.toLocaleString('ko-KR') : '';
     });
     document.getElementById('xCancel').addEventListener('click', () => {
-      extraOpen = false; extraDraft = { name: '', amount: 0 }; renderHome();
+      extraOpen = false; extraDraft = { name: '', amount: 0 }; render();
     });
     document.getElementById('xSave').addEventListener('click', () => {
       const name = extraDraft.name.trim();
@@ -713,7 +713,7 @@
       state.extras = state.extras || [];
       state.extras.push({ id: uid(), date: today(), name, amount: extraDraft.amount });
       save(); toast(`+${won(extraDraft.amount)} 굴비에 한 걸음!`);
-      extraOpen = false; extraDraft = { name: '', amount: 0 }; renderHome();
+      extraOpen = false; extraDraft = { name: '', amount: 0 }; render();
       showLock(); boing(); setTimeout(() => say('save'), 150);
       afterSaving(prev);
     });
@@ -1252,10 +1252,11 @@
 
   function renderGroup() {
     const g = state.group;
+    $app.classList.toggle('home', !!g);
     if (!g) {
       $app.innerHTML = `
         <div class="bar"><div class="logo">${icon('group')}그룹 굴비</div><button class="iconbtn" data-restart>${icon('restart')}처음으로</button></div>
-        ${hangHTML(DEFAULT_PHOTO, '', { solo: true })}
+        <div class="hang-empty">${hangHTML(DEFAULT_PHOTO, '')}</div>
         <p class="screen-title" style="text-align:center">친구와 같이 굴비 걸기</p>
         <p class="lead" style="text-align:center">공동 목표를 정하고, 각자 아낀 돈을 함께 모아요.</p>
         <div class="row">
@@ -1298,15 +1299,16 @@
         <div class="logo">${icon('group')}그룹 굴비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="groupEdit">${icon('pencil')}수정</button></div>
       </div>
-      ${hangHTML(g.photo, g.name, { solo: true })}
-      <p class="goal-name">${esc(g.name)}</p>
-      <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
-      <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
-      <div class="pct"><span>달성률 <b>${pct >= 100 ? 100 : pct.toFixed(1)}%</b></span><span>남은 돈 ${won(Math.max(0, g.price - sum))}</span></div>
+      <div class="hero">${hangHTML(g.photo, g.name)}</div>
+      <div class="status">
+        <p class="goal-name">${esc(g.name)}</p>
+        <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
+        <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
+        <div class="pct"><span>달성률 <b>${pct >= 100 ? 100 : pct.toFixed(1)}%</b></span><span>${myGap > 0 ? `내 몫 <b>${won(myGap)}</b> 남음` : '내 몫은 다 채웠어요 👏'}</span></div>
+      </div>
       ${pct >= 100 ? `<div class="cheer crayon">다 같이 굴비를 모았어요! 🎉</div>` : ''}
-      <div class="splitbox crayon alt">${sp.n}명이 똑같이 나누면 1인당 <b>${won(sp.share)}</b><br>
-        <span style="color:var(--mute);font-size:17px">${myGap > 0 ? `내 몫까지 ${won(myGap)} 남았어요` : '내 몫은 다 채웠어요 👏'}${lateList.length ? ` · 몫이 뒤처진 친구 ${lateList.length}명` : ''}</span></div>
       <div class="section-title">${icon('group')}함께 모으는 친구 ${g.members.length + 1}명</div>
+      <p class="note" style="margin:-4px 6px 10px">${sp.n}명이 똑같이 나누면 1인당 <b>${won(sp.share)}</b>${lateList.length ? ` · 몫이 뒤처진 친구 ${lateList.length}명` : ''}</p>
       <div class="member crayon">
         <div class="avatar">나</div>
         <div class="who"><div class="name">나</div><div class="amt">${won(mine)} 모음</div></div>
@@ -1315,9 +1317,11 @@
       </div>
       ${rows}
       <button class="btn ink" id="inviteBtn" style="width:100%;margin-top:4px">${icon('link')}친구 초대</button>
-      <p class="note" style="text-align:center">내가 ‘내 굴비’에서 아낀 돈은 그룹에도 함께 모여요.</p>
+      <p class="note" style="text-align:center">내가 ‘오늘의 절약’에 적은 돈은 그룹에도 함께 모여요.</p>
+      ${todayFloat()}
       ${tabbar('group')}`;
     document.getElementById('inviteBtn').addEventListener('click', openInvite);
+    bindExtra();
   }
 
   function poke(id) {
@@ -1493,7 +1497,7 @@
     if (t.dataset.delx) {
       if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = '한 번 더 누르면 지워져요'; return; }
       state.extras = state.extras.filter(x => x.id !== t.dataset.delx);
-      save(); return renderHome();
+      save(); return render();
     }
     if ('habit' in t.dataset) { editingHabit = t.dataset.habit || null; return go('habit'); }
     const d = today();
@@ -1503,14 +1507,14 @@
       state.logs[d] = state.logs[d] || {};
       const savedIt = t.dataset.v === '1';
       state.logs[d][h.id] = { s: savedIt, a: h.amount };
-      save(); renderHome();
+      save(); render();
       toast(savedIt ? `+${won(h.amount)} 굴비에 한 걸음!` : '내일은 꼭 아껴 봐요');
       if (savedIt) { showLock(); boing(); setTimeout(() => say('save'), 150); afterSaving(prev); }
       else say('miss');
     }
     if (t.dataset.undo) {
       delete state.logs[d][t.dataset.undo];
-      save(); renderHome();
+      save(); render();
     }
   });
 
