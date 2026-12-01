@@ -61,17 +61,7 @@
   #app.home { --usable:calc(100dvh - 16px - 50px - 62px - env(safe-area-inset-bottom, 0px)); --float-h:104px;
     padding-bottom:calc(var(--float-h) + 80px + env(safe-area-inset-bottom, 0px)); }
   #app.home .bar { margin-bottom:0; height:50px; }
-  /* 사진(액자) 위 · 굴비를 올려다보는 자린고비와 아낀 커피잔 아래 */
-  #app.home .hero { --hero-h:calc(var(--usable) * .8 - var(--float-h) - 16px); height:var(--hero-h); margin-bottom:8px; display:flex; flex-direction:column; align-items:center; }
-  #app.home .hero .hang { height:calc(var(--hero-h) * .58); width:min(80%, calc(var(--hero-h) * .6)); margin:0 auto; flex:none; }
-  .scene { flex:1; min-height:0; width:100%; display:flex; align-items:flex-end; justify-content:center; gap:8px; padding-top:4px; }
-  .scene .char { height:100%; max-height:220px; width:auto; flex:none; overflow:visible; }
-  .scene .char .pupil { transition:transform .08s linear; }
-  .cups { flex:1; min-width:0; display:flex; align-items:flex-end; gap:3px; padding-bottom:2px; }
-  .cups.l { justify-content:flex-end; } .cups.r { justify-content:flex-start; }
-  .pile { display:flex; flex-direction:column-reverse; align-items:center; }
-  .pile .cup { width:24px; height:19px; margin-top:-3px; overflow:visible; }
-  .cups .more { font-size:14px; color:var(--mute); align-self:flex-end; margin:0 2px; }
+  #app.home .hero .hang { height:calc(var(--usable) * .8 - var(--float-h) - 16px); width:min(100%, calc(var(--usable) * .66)); margin:0 auto 8px; }
   .status { height:calc(var(--usable) * .2); display:flex; flex-direction:column; justify-content:center; gap:2px; }
   .status .goal-name { margin:0 8px; font-size:clamp(16px, 2.5dvh, 21px); line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .status .amount { margin:0; line-height:1.1; } .status .amount .now { font-size:clamp(24px, 4dvh, 34px); } .status .amount .goal { font-size:19px; }
@@ -351,38 +341,6 @@
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ── 줄에 매달린 굴비: 못에 줄 한 가닥으로 걸려 있고, 잡아서 흔들 수 있어요 ──
-  // ── 굴비를 올려다보는 자린고비(크레용 그림) + 그동안 아낀 커피잔 ──
-  const savedCount = () => Object.values(state.logs || {}).reduce((n, day) => n + Object.values(day).filter(l => l.s).length, 0) + (state.extras || []).length;
-  const CUP = `<svg class="cup" viewBox="0 0 20 16"><g style="filter:url(#crayon)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M3 3h11l-1.4 10H4.4z"/><path d="M14 5.5c3 0 3 4.5-.6 4.5" fill="none"/><path d="M2 14.6h14" fill="none"/></g></svg>`;
-  function sceneHTML() {
-    const n = savedCount(), shown = Math.min(n, 30), piles = [];
-    for (let i = 0; i < shown; i += 5) piles.push(Math.min(5, shown - i));
-    const pile = c => `<div class="pile">${CUP.repeat(c)}</div>`;
-    const left = piles.filter((_, i) => i % 2 === 1).map(pile).reverse().join(''), right = piles.filter((_, i) => i % 2 === 0).map(pile).join('');
-    return `<div class="scene" aria-hidden="true">
-      <div class="cups l">${left}</div>
-      <svg class="char" data-char viewBox="0 0 120 140"><g style="filter:url(#crayon)" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M24 138c2-30 14-46 36-48 22 2 34 18 36 48z" fill="var(--paper)"/>
-        <path d="M60 90l-12 22M60 90l12 22" fill="none"/>
-        <g class="head" style="transform-origin:60px 84px">
-          <circle cx="60" cy="56" r="28" fill="var(--paper)"/>
-          <path d="M33 50c4-18 16-26 27-26s23 8 27 26c-8-8-18-11-27-11s-19 3-27 11z" fill="var(--ink)"/>
-          <circle cx="60" cy="19" r="7" fill="var(--paper)"/>
-          <ellipse cx="49" cy="58" rx="6.5" ry="7.5" fill="var(--paper)" stroke-width="2.4"/>
-          <ellipse cx="71" cy="58" rx="6.5" ry="7.5" fill="var(--paper)" stroke-width="2.4"/>
-          <g class="pupil"><circle cx="49" cy="54" r="3" fill="var(--ink)" stroke="none"/><circle cx="71" cy="54" r="3" fill="var(--ink)" stroke="none"/></g>
-          <path d="M55 72q5 4 10 0" fill="none" stroke-width="2.4"/>
-          <path d="M38 66l4 1M78 67l4-1" stroke-width="2" opacity=".5"/>
-        </g>
-        <path d="M40 112c6 12 34 12 40 0z" fill="var(--paper)"/>
-        <path d="M43 111c3-6 8-7 11-4 3-4 9-4 12 0 3-3 9-2 11 4" fill="var(--paper)" stroke-width="2.4"/>
-        <path d="M84 96l-14 18M90 98l-16 17" stroke-width="2.4"/>
-        <path d="M38 118c-6-4-8-12-4-18M82 118c6-4 8-10 6-16" fill="none"/>
-      </g></svg>
-      <div class="cups r">${right}${n > shown ? `<span class="more">+${n - shown}</span>` : ''}</div>
-    </div>`;
-  }
   function hangHTML(photo, alt, o = {}) {
     return `<div class="hang crayon thick${o.solo ? ' solo' : ''}">
       <div class="stage">
@@ -411,15 +369,7 @@
         st.th += st.w * dt;
       }
       const idle = reduceMotion() || st.held ? 0 : 0.012 * Math.sin(st.t * 1.4);
-      const a = st.th + idle;
-      el.style.transform = `rotate(${a * 57.2958}deg)`;
-      // 시선: 회전이 +면 물건 아래쪽이 왼쪽으로 가요 → 눈동자와 고개도 그쪽으로
-      if (st.ch === undefined) st.ch = el.closest('.hero')?.querySelector('[data-char]') || null;
-      if (st.ch) {
-        const dx = Math.max(-1, Math.min(1, -Math.sin(a) * 2.2));
-        st.ch.querySelector('.pupil').style.transform = `translate(${dx * 3}px, ${-Math.abs(dx) * .6}px)`;
-        st.ch.querySelector('.head').style.transform = `rotate(${dx * 9}deg)`;
-      }
+      el.style.transform = `rotate(${(st.th + idle) * 57.2958}deg)`;
     });
     swingLoop = els.length ? requestAnimationFrame(swingTick) : 0;
     if (!swingLoop) swingLast = 0;
@@ -585,7 +535,7 @@
         <div class="logo">${icon('fish')}자린고비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="edit">${icon('pencil')}수정</button></div>
       </div>
-      <div class="hero">${hangHTML(g.photo, g.name || '목표 물건 사진', { drop: justHung })}${sceneHTML()}</div>
+      <div class="hero">${hangHTML(g.photo, g.name || '목표 물건 사진', { drop: justHung })}</div>
       <div class="status">
         ${g.name ? `<p class="goal-name">${esc(g.name)}</p>` : ''}
         <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
@@ -1350,7 +1300,7 @@
         <div class="logo">${icon('group')}그룹 굴비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="groupEdit">${icon('pencil')}수정</button></div>
       </div>
-      <div class="hero">${hangHTML(g.photo, g.name)}${sceneHTML()}</div>
+      <div class="hero">${hangHTML(g.photo, g.name)}</div>
       <div class="status">
         <p class="goal-name">${esc(g.name)}${g.due ? ` <span class="dday">(${ddayOf(g.due)})</span>` : ''}</p>
         <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
