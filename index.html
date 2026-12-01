@@ -78,6 +78,8 @@
   .tf .choices { margin-top:0; gap:8px; } .tf .choices .btn { padding:clamp(4px, 1dvh, 9px) 8px; font-size:18px; }
   .tf-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:16px; }
   .tf-row .tag { font-size:16px; } .tf-row .undo { margin-left:0; font-size:15px; }
+  #lockOpenTf { flex:1.5; } #lockOpenTf, .tf [data-undo], .tf [data-undox] { white-space:nowrap; font-size:16px !important; min-width:0; gap:3px; padding-left:4px !important; padding-right:4px !important; }
+  #lockOpenTf .ico, .tf [data-undo] .ico, .tf [data-undox] .ico { width:20px; height:20px; }
   .tf .choices .btn.sq { flex:none; aspect-ratio:1; padding:0; width:auto; align-self:stretch; min-width:44px; }
   #app.home ~ .toast, body:has(#app.home) .toast { bottom:calc(var(--toast-b, 96px) + env(safe-area-inset-bottom, 0px)); }
   .tf .field { margin-bottom:6px; }
@@ -548,10 +550,6 @@
           : `<span>남은 돈 ${won(Math.max(0, g.price - sum))}</span>`}</div>
       </div>
       ${pct >= 100 ? doneCard() : ''}
-      <div class="lock-row">
-        <a class="btn crayon" href="${SAFEBOX_URL}" target="_blank" rel="noopener noreferrer">${icon('link')}세이프박스 열기</a>
-        ${toLock() ? `<button class="btn ink" id="lockOpenHome">${icon('lock')}${won(toLock())} 묶기</button>` : ''}
-      </div>
       ${savingsBanner()}
       ${pct < 100 ? `<button class="btn crayon alt" id="previewDone" style="width:100%;margin-top:12px;font-size:18px">${icon('fish')}다 모으면 어떻게 될까? 미리 보기</button>` : ''}
       ${todayFloat()}
@@ -561,7 +559,6 @@
     bindExtra();
     document.getElementById('askBuy')?.addEventListener('click', () => openDecide());
     document.getElementById('previewDone')?.addEventListener('click', () => openDecide(true));
-    document.getElementById('lockOpenHome')?.addEventListener('click', openLock);
     fillLowest();
   }
   let justHung = false;
@@ -579,12 +576,16 @@
       <div class="choices"><button class="btn ink" id="xSave">${icon('check')}기록</button><button class="btn crayon alt" id="xCancel">취소</button></div>`;
     else if (!state.habits.length) body = `<button class="btn ink" data-go="habit" style="width:100%">${icon('plus')}아낄 소비 정하기</button>`;
     else {
-      const done = state.habits.filter(h => log[h.id]).map(h => `<span class="tag">${esc(h.name)} ${log[h.id].s ? `+${won(log[h.id].a)}` : '✕'}</span><button class="undo" data-undo="${h.id}">되돌리기</button>`)
-        .concat(extras.map(x => `<span class="tag">${esc(x.name)} +${won(x.amount)}</span><button class="undo" data-delx="${x.id}">지우기</button>`)).join('');
+      // 되돌리기 = 오늘 가장 마지막에 한 기록 하나
+      const recs = state.habits.filter(h => log[h.id]).map((h, i) => ({ at: log[h.id].t || i, attr: `data-undo="${h.id}"` }))
+        .concat(extras.map((x, i) => ({ at: x.t || 1e3 + i, attr: `data-undox="${x.id}"` })));
+      const last = recs.sort((a, b) => b.at - a.at)[0];
+      const left = toLock();
+      const row = last ? `<div class="choices"><button class="btn ink" id="lockOpenTf" ${left ? '' : 'disabled'}>${icon('lock')}${left ? '세이프박스에 저금하기' : '저금 완료'}</button><button class="btn crayon alt" ${last.attr}>${icon('restart')}되돌리기</button>${plus}</div>` : `<div class="choices">${plus}</div>`;
       body = (next ? `<p class="q">${esc(question(next.name, next.amount))}</p>
         <div class="choices"><button class="btn ink" data-log="${next.id}" data-v="1">${icon('check')}아꼈어</button><button class="btn crayon alt" data-log="${next.id}" data-v="0">${icon('x')}못 아꼈어</button>${plus}</div>`
-        : `<div class="choices" style="align-items:center"><p class="q" style="flex:1">${dayTotal(t) ? `오늘 ${won(dayTotal(t))} 아꼈어요!` : '오늘 다 기록했어요!'}</p>${plus}</div>`)
-        + (done ? `<div class="tf-row">${done}</div>` : '');
+        : `<p class="q">${dayTotal(t) ? `오늘 ${won(dayTotal(t))} 아꼈어요!` : '오늘 다 기록했어요!'}</p>`)
+        + (next ? '' : row);
     }
     return `<div class="today-float"><div class="tf crayon thick${extraOpen ? ' open' : ''}">${body}</div></div>`;
   }
@@ -740,7 +741,7 @@
       if (!extraDraft.amount) return toast('아낀 금액을 적어 주세요.');
       const prev = total();
       state.extras = state.extras || [];
-      state.extras.push({ id: uid(), date: today(), name, amount: extraDraft.amount });
+      state.extras.push({ id: uid(), date: today(), name, amount: extraDraft.amount, t: Date.now() });
       save(); toast(`+${won(extraDraft.amount)} 굴비에 한 걸음!`);
       extraOpen = false; extraDraft = { name: '', amount: 0 }; render();
       showLock(); boing(); setTimeout(() => say('save'), 150);
@@ -1519,11 +1520,16 @@
 
   // ── events ──
   $app.addEventListener('click', e => {
-    const t = e.target.closest('[data-go],[data-log],[data-undo],[data-habit],[data-delx],[data-poke],[data-nudge]');
+    const t = e.target.closest('[data-go],[data-log],[data-undo],[data-undox],[data-habit],[data-delx],[data-poke],[data-nudge],#lockOpenTf');
     if (!t) return;
     if (t.dataset.poke) return poke(t.dataset.poke);
     if (t.dataset.nudge) return openNudge(t.dataset.nudge);
     if (t.dataset.go) return go(t.dataset.go === 'home' && !state.goal ? 'goal' : t.dataset.go);
+    if (t.dataset.undox) {
+      state.extras = state.extras.filter(x => x.id !== t.dataset.undox);
+      save(); return render();
+    }
+    if (t.id === 'lockOpenTf') return openLock();
     if (t.dataset.delx) {
       if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = '한 번 더 누르면 지워져요'; return; }
       state.extras = state.extras.filter(x => x.id !== t.dataset.delx);
@@ -1536,7 +1542,7 @@
       const prev = total();
       state.logs[d] = state.logs[d] || {};
       const savedIt = t.dataset.v === '1';
-      state.logs[d][h.id] = { s: savedIt, a: h.amount };
+      state.logs[d][h.id] = { s: savedIt, a: h.amount, t: Date.now() };
       save(); render();
       toast(savedIt ? `+${won(h.amount)} 굴비에 한 걸음!` : '내일은 꼭 아껴 봐요');
       if (savedIt) { showLock(); boing(); setTimeout(() => say('save'), 150); afterSaving(prev); }
