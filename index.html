@@ -608,10 +608,10 @@
     if (!sum && !done) return '';
     const title = left ? (left === dayTotal(today()) ? `오늘 아낀 ${won(left)}, 진짜로 묶어둘까요?` : `아직 안 묶은 ${won(left)}, 진짜로 묶어둘까요?`)
       : done > sum ? `아낀 기록보다 ${won(done - sum)} 더 묶었어요` : '아낀 돈을 모두 묶었어요!';
-    // 팝업은 질문 · 진짜로 묶어두기 · 안내 한 줄만
+    // 팝업은 질문 · 세이프박스에 저금하기 · 안내 한 줄만
     if (pop) return `<div class="lock pop" id="lockCard">
       <p class="t">${esc(title)}</p>
-      ${left ? `<button class="btn ink" id="lockOpen" style="width:100%">${icon('lock')}진짜로 묶어두기</button>` : ''}
+      ${left ? `<button class="btn ink" id="lockOpen" style="width:100%">${icon('lock')}세이프박스에 저금하기</button>` : ''}
       <p class="note" style="text-align:center;margin-top:8px">자린고비는 돈을 보관하지 않아요.</p>
     </div>`;
     return `<div class="lock crayon" id="lockCard">
@@ -627,8 +627,8 @@
     const max = toLock(); let amount = max;
     const el = document.createElement('div');
     el.className = 'fanfare';
-    el.innerHTML = `<div class="card crayon thick lock-sheet" role="dialog" aria-modal="true" aria-label="진짜로 묶어두기">
-      <p class="t">진짜로 묶어두기</p>
+    el.innerHTML = `<div class="card crayon thick lock-sheet" role="dialog" aria-modal="true" aria-label="세이프박스에 저금하기">
+      <p class="t">세이프박스에 저금하기</p>
       <ol><li>내 은행 앱을 열어요.</li><li>통장 속 금고나 적금으로 옮겨요.</li><li>돌아와서 ‘옮겼어요’를 눌러요.</li></ol>
       <a class="btn crayon" id="safeboxLink" href="${SAFEBOX_URL}" target="_blank" rel="noopener noreferrer">${icon('link')}카카오뱅크 세이프박스 열기</a>
       <p class="note" style="margin-bottom:12px">카카오뱅크 공식 안내 페이지가 열려요. 광고나 제휴 링크가 아니에요.</p>
@@ -664,7 +664,7 @@
       if (!toLock() || document.querySelector('.fanfare, .veil')) return;
       const el = document.createElement('div');
       el.className = 'fanfare';
-      el.innerHTML = `<div class="card crayon thick lock-pop" role="dialog" aria-modal="true" aria-label="진짜로 묶어두기">${lockCard(true)}
+      el.innerHTML = `<div class="card crayon thick lock-pop" role="dialog" aria-modal="true" aria-label="세이프박스에 저금하기">${lockCard(true)}
         <button class="undo" data-no style="display:block;margin:6px auto 0;font-size:17px">나중에</button></div>`;
       document.body.appendChild(el);
       el.addEventListener('click', e => {
