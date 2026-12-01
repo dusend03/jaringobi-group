@@ -156,9 +156,22 @@
   .app { overflow-x:clip; } /* 흔들리는 사진이 화면을 옆으로 넓히지 않게 */
   .field .upload:not(:has(img)) { min-height:150px; } .field .upload img { max-height:26vh; }
   .save-row { display:flex; gap:8px; margin-top:4px; } .save-row #saveGoal { flex:1; } .save-row #sampleGoal { flex:none; padding:8px 12px; font-size:16px; }
-  button.upload { width:100%; border:none; font:inherit; color:var(--mute); }
-  .upload .up-t { font-size:24px; font-weight:700; color:var(--ink); }
-  .linked { display:flex; align-items:center; gap:6px; font-size:16px; margin:6px 2px 0; } .linked .ico { width:20px; height:20px; } .linked .undo { margin-left:4px; }
+  /* 굴비 달기 화면: 큰 정사각형 하나 + 굴비 걸기. 스크롤 없이 한 화면 */
+  .goal-screen { --sq:min(100%, calc(100dvh - 16px - 50px - 44px - 74px - 64px - 36px)); display:flex; flex-direction:column; align-items:center; }
+  .goal-screen.with-tabs { --sq:min(100%, calc(100dvh - 16px - 50px - 44px - 74px - 64px - 36px - 76px - env(safe-area-inset-bottom, 0px))); }
+  .goal-screen .screen-title { align-self:stretch; }
+  .hang-pick { width:var(--sq); aspect-ratio:1; border:none; font:inherit; color:var(--mute); cursor:pointer; padding:14px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+  .hang-pick .ico { width:72px; height:72px; }
+  .hang-pick img { width:100%; height:100%; object-fit:contain; mix-blend-mode:multiply; }
+  .hang-pick .up-t { font-size:34px; font-weight:700; color:var(--ink); } .hang-pick .up-s { font-size:18px; }
+  .pick-info { min-height:74px; text-align:center; padding-top:8px; } .pick-info p { margin:0; }
+  .pick-info .pi-name { font-size:20px; font-weight:700; word-break:keep-all; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
+  .pick-info .pi-price { font-size:18px; display:flex; align-items:center; justify-content:center; gap:4px; } .pick-info .ico { width:18px; height:18px; }
+  .pick-info .note { margin:0; }
+  .goal-screen .save-row { align-self:stretch; }
+  .pick-sheet .w-photo { min-height:120px; } .pick-sheet .w-photo img { max-height:22vh; mix-blend-mode:multiply; }
+  .pick-sheet .w-l { font-size:17px; font-weight:700; margin:2px 4px -4px; }
   .pick-sheet { display:flex; flex-direction:column; gap:10px; text-align:left !important; }
   .pick-sheet .t { font-size:26px; font-weight:700; text-align:center; } .pick-sheet .s { font-size:17px; color:var(--mute); word-break:keep-all; }
   .pick-sheet .btn { width:100%; }
@@ -724,35 +737,25 @@
   // ── goal (create / edit) ──
   function renderGoal() {
     draft = draft || { photo: state.goal?.photo || '', price: state.goal?.price || '', name: state.goal?.name || '', link: state.goal?.link || '' };
-    const first = !state.goal;
+    const first = !state.goal, filled = !!draft.price;
     $app.innerHTML = `
       <div class="bar">
         ${first ? `<div class="logo">${icon('fish')}자린고비</div>` : `<button class="iconbtn" data-go="home">${icon('back')}뒤로</button>`}
         <button class="iconbtn" data-restart>${icon('restart')}처음으로</button>
       </div>
-      <h2 class="screen-title">${first ? '굴비 달기' : '굴비 바꾸기'}</h2>
-      <div class="field">
-        <label>사진</label>
-        <button type="button" class="upload crayon thick" id="hangPick">
-          ${draft.photo ? `<img src="${esc(draft.photo)}" alt="선택한 사진">` : `${icon('fish')}<span class="up-t">굴비 달기</span><span>쿠팡 링크 또는 직접 사진·이름·가격</span>`}
+      <div class="goal-screen${first ? ' with-tabs' : ''}">
+        <h2 class="screen-title">${first ? '굴비 달기' : '굴비 바꾸기'}</h2>
+        <button type="button" class="hang-pick crayon thick" id="hangPick" aria-label="굴비 달기: 쿠팡 링크 또는 직접 작성하기">
+          ${draft.photo ? `<img src="${esc(draft.photo)}" alt="선택한 사진">`
+            : `${icon('fish')}<span class="up-t">굴비 달기</span><span class="up-s">쿠팡 링크 또는 직접 작성하기</span>`}
         </button>
-        <input id="photoIn" type="file" accept="image/*" class="hidden">
-        <p class="note">${draft.photo ? '사진을 누르면 쿠팡 링크나 다른 사진으로 바꿀 수 있어요.' : '사진을 올리지 않으면 기본 굴비 그림으로 걸려요.'}</p>
-        ${draft.link ? `<p class="linked">${icon('link')}쿠팡 링크 연결됨 <button type="button" class="undo" id="unlink">빼기</button></p>` : ''}
-      </div>
-      <div class="field">
-        <label for="nameIn">물건 이름 (선택)</label>
-        <div class="input crayon"><input id="nameIn" placeholder="예: 소니 WH-1000XM5" maxlength="40" value="${esc(draft.name || '')}"></div>
-        <p class="note">다 모으면 이 이름으로 최저가를 찾아 드려요.</p>
-      </div>
-      <div class="field">
-        <label for="priceIn">목표 가격</label>
-        <div class="input crayon alt" id="priceBox"><input id="priceIn" inputmode="numeric" placeholder="예: 400,000" value="${draft.price ? Number(draft.price).toLocaleString('ko-KR') : ''}"><span class="unit">원</span></div>
-        <p class="err hidden" id="priceErr" role="alert">목표 가격을 적어야 굴비를 걸 수 있어요.</p>
-      </div>
-      <div class="save-row">
-        <button class="btn ink" id="saveGoal">${icon('check')}${first ? '굴비 걸기' : '저장하고 걸기'}</button>
-        <button class="btn crayon alt" id="sampleGoal">예시용</button>
+        <div class="pick-info">${filled
+          ? `<p class="pi-name">${esc(draft.name || '이름 없는 굴비')}</p><p class="pi-price">${won(draft.price)}${draft.link ? ` · ${icon('link')}쿠팡 연결됨` : ''}</p><p class="note">누르면 다시 고칠 수 있어요.</p>`
+          : `<p class="err hidden" id="priceErr" role="alert">먼저 굴비를 달아 주세요.</p>`}</div>
+        <div class="save-row">
+          <button class="btn ink" id="saveGoal">${icon('check')}${first ? '굴비 걸기' : '저장하고 걸기'}</button>
+          <button class="btn crayon alt" id="sampleGoal">예시용</button>
+        </div>
       </div>
   ${first ? tabbar('home') : ''}
     `;
@@ -760,29 +763,9 @@
       if (first) return loadSample();
       askConfirm('예시로 새로 시작할까요?', '지금까지의 내 굴비 기록은 지워져요.', '새로 시작', loadSample);
     });
-    const nameIn = document.getElementById('nameIn');
-    nameIn.addEventListener('input', () => { draft.name = nameIn.value; });
-    const priceIn = document.getElementById('priceIn');
-    priceIn.addEventListener('input', () => {
-      draft.price = digits(priceIn.value);
-      priceIn.value = draft.price ? draft.price.toLocaleString('ko-KR') : '';
-      document.getElementById('priceErr').classList.add('hidden');
-    });
     document.getElementById('hangPick').addEventListener('click', openHangPick);
-    document.getElementById('unlink')?.addEventListener('click', () => { draft.link = ''; renderGoal(); });
-    document.getElementById('photoIn').addEventListener('change', async e => {
-      const f = e.target.files[0]; if (!f) return;
-      try { draft.photo = await shrink(f); } catch (err) { return toast('이 사진은 열 수 없어요. JPG나 PNG로 올려 주세요.'); }
-      renderGoal();
-    });
     document.getElementById('saveGoal').addEventListener('click', () => {
-      if (!draft.price) {
-        document.getElementById('priceErr').classList.remove('hidden');
-        const box = document.getElementById('priceBox');
-        box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
-        priceIn.focus();
-        return;
-      }
+      if (!draft.price) return openHangPick();
       const prev = state.goal;
       const name = (draft.name || '').trim() || undefined;
       state.goal = { photo: draft.photo || DEFAULT_PHOTO, price: draft.price, name, link: coupangLink(draft.link) || undefined };
@@ -802,7 +785,7 @@
     const pickView = () => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="굴비 달기">
       <p class="t">굴비 달기</p>
       <button class="btn ink" data-coupang>${icon('link')}쿠팡에서 찾기</button>
-      <label class="btn crayon" for="photoIn" data-direct>${icon('camera')}직접 사진·이름·가격 넣기</label>
+      <button class="btn crayon" data-direct>${icon('pencil')}직접 작성하기</button>
       <button class="undo" data-no style="margin:6px auto 0">닫기</button></div>`;
     const findView = (err = '', val = draft.link || draft.name || '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="쿠팡에서 찾기">
       <p class="t">쿠팡에서 찾기</p>
@@ -816,8 +799,31 @@
         <img src="${esc(it.image)}" alt=""><span><span class="n">${esc(it.name)}</span><b>${won(it.price)}</b></span></button>`).join('')}</div>
       <p class="note">쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있어요. 가격은 바뀔 수 있어요.</p>
       <div class="choices"><button class="btn crayon" data-again="${esc(q)}">다시 찾기</button></div></div>`;
-    el.innerHTML = pickView();
+    // 직접 작성하기: 사진 · 이름 · 가격을 한 번에
+    const w = { photo: draft.photo, name: draft.name || '', price: draft.price || '' };
+    const writeView = (err = '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="직접 작성하기">
+      <p class="t">직접 작성하기</p>
+      <label class="upload crayon alt w-photo" for="wPhoto">${w.photo ? `<img src="${esc(w.photo)}" alt="선택한 사진">` : `${icon('camera')}<span>사진 올리기 (선택)</span>`}</label>
+      <input id="wPhoto" type="file" accept="image/*" class="hidden">
+      <label for="wName" class="w-l">물건 이름 (선택)</label>
+      <div class="input crayon"><input id="wName" placeholder="예: 소니 WH-1000XM5" maxlength="40" value="${esc(w.name)}"></div>
+      <label for="wPrice" class="w-l">목표 가격</label>
+      <div class="input crayon alt" id="wPriceBox"><input id="wPrice" inputmode="numeric" placeholder="예: 400,000" value="${w.price ? Number(w.price).toLocaleString('ko-KR') : ''}"><span class="unit">원</span></div>
+      <p class="err ${err ? '' : 'hidden'}" role="alert">${esc(err)}</p>
+      <div class="choices"><button class="btn crayon" data-back>뒤로</button><button class="btn ink" data-write>${icon('check')}완료</button></div></div>`;
+    const bindWrite = () => {
+      const n = el.querySelector('#wName'), pr = el.querySelector('#wPrice');
+      n.addEventListener('input', () => { w.name = n.value; });
+      pr.addEventListener('input', () => { w.price = digits(pr.value); pr.value = w.price ? w.price.toLocaleString('ko-KR') : ''; });
+      el.querySelector('#wPhoto').addEventListener('change', async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try { w.photo = await shrink(f); } catch (err) { return toast('이 사진은 열 수 없어요. JPG나 PNG로 올려 주세요.'); }
+        el.innerHTML = writeView(); bindWrite();
+      });
+    };
+    el.innerHTML = draft.price ? writeView() : pickView();
     document.body.appendChild(el);
+    if (draft.price) bindWrite();
     const done = msg => { el.remove(); renderGoal(); toast(msg); };
     const run = async btn => {
       const raw = el.querySelector('#cpIn').value.trim();
@@ -842,7 +848,12 @@
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cpIn') run(el.querySelector('[data-fetch]')); });
     el.addEventListener('click', e => {
       if (e.target === el || e.target.closest('[data-no]')) return el.remove();
-      if (e.target.closest('[data-direct]')) return setTimeout(() => el.remove(), 0);
+      if (e.target.closest('[data-direct]')) { el.innerHTML = writeView(); bindWrite(); return; }
+      if (e.target.closest('[data-write]')) {
+        if (!w.price) { el.innerHTML = writeView('목표 가격을 적어야 굴비를 걸 수 있어요.'); bindWrite(); return el.querySelector('#wPrice').focus(); }
+        draft.photo = w.photo; draft.name = w.name.trim(); draft.price = w.price;
+        return done('굴비를 달았어요');
+      }
       if (e.target.closest('[data-coupang]')) { el.innerHTML = findView(); return el.querySelector('#cpIn').focus(); }
       if (e.target.closest('[data-back]')) { el.innerHTML = pickView(); return; }
       const ag = e.target.closest('[data-again]'); if (ag) { el.innerHTML = findView('', ag.dataset.again); return el.querySelector('#cpIn').focus(); }
@@ -879,7 +890,9 @@
           const max = 1400, k = Math.min(1, max / Math.max(img.width, img.height));
           const c = document.createElement('canvas');
           c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const x = c.getContext('2d');
+          x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); // 투명 PNG도 흰 배경으로 (검게 변하지 않게)
+          x.drawImage(img, 0, 0, c.width, c.height);
           res(c.toDataURL('image/jpeg', 0.85));
         };
         img.onerror = rej; img.src = r.result;
