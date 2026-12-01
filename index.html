@@ -117,6 +117,8 @@
   .compare .choices { margin-top:10px; }
   .compare .choices .btn { flex:1; text-decoration:none; justify-content:center; padding-left:8px; padding-right:8px; }
   .banner { display:flex; flex-direction:column; gap:2px; margin:16px 0 4px; padding:14px 16px; text-decoration:none; color:var(--ink); }
+  .banner.crayon { background:#fff3bf; border-radius:18px 225px 18px 255px / 255px 18px 225px 18px; } /* 적금 추천은 연한 노란색으로 강조, 모서리는 크레용 테두리 모양대로 */
+  #app.home .status + .banner, #app.home .status + .lock { margin-top:14px; }
   .banner .b-row { display:flex; align-items:center; gap:8px; }
   .banner .b-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
   .banner .b-art { flex:none; width:118px; height:auto; overflow:visible; }
@@ -546,7 +548,6 @@
           : `<span>남은 돈 ${won(Math.max(0, g.price - sum))}</span>`}</div>
       </div>
       ${pct >= 100 ? doneCard() : ''}
-      <div class="section-title">${icon('lock')}모은 돈은 미래로</div>
       ${lockCard()}
       ${savingsBanner()}
       ${pct < 100 ? `<button class="btn crayon alt" id="previewDone" style="width:100%;margin-top:12px;font-size:18px">${icon('fish')}다 모으면 어떻게 될까? 미리 보기</button>` : ''}
