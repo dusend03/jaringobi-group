@@ -57,23 +57,22 @@
   .swinger .rope { height:auto; flex:1 1 0; min-height:30px; } .swinger .sw-pad { flex:.55 1 0; }
 
   /* 홈 한 화면 = 사진 60% · 현황 20% · 오늘의 절약 20%(하단에 떠 있음) */
-  body:has(#app.home) { --toast-b:calc((100dvh - 128px) * .2 + 76px); }
-  #app.home { --usable:calc(100dvh - 16px - 50px - 62px - env(safe-area-inset-bottom, 0px));
-    padding-bottom:calc(var(--usable) * .2 + 90px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#app.home) { --toast-b:190px; }
+  #app.home { --usable:calc(100dvh - 16px - 50px - 62px - env(safe-area-inset-bottom, 0px)); --float-h:104px;
+    padding-bottom:calc(var(--float-h) + 80px + env(safe-area-inset-bottom, 0px)); }
   #app.home .bar { margin-bottom:0; height:50px; }
-  #app.home .hero .hang { height:calc(var(--usable) * .6 - 8px); width:min(100%, calc(var(--usable) * .62)); margin:0 auto 8px; }
+  #app.home .hero .hang { height:calc(var(--usable) * .8 - var(--float-h) - 16px); width:min(100%, calc(var(--usable) * .66)); margin:0 auto 8px; }
   .status { height:calc(var(--usable) * .2); display:flex; flex-direction:column; justify-content:center; gap:2px; }
   .status .goal-name { margin:0 8px; font-size:clamp(16px, 2.5dvh, 21px); line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .status .amount { margin:0; line-height:1.1; } .status .amount .now { font-size:clamp(24px, 4dvh, 34px); } .status .amount .goal { font-size:19px; }
   .status .track { height:clamp(16px, 2.6dvh, 22px); padding:3px; margin:2px 4px 0; }
   .status .pct { font-size:15px; margin:2px 6px 0; } .status .pct b { font-size:17px; }
   #app.home .section-title { margin:18px 4px 8px; }
-  #app.home .lock { scroll-margin-bottom:calc(var(--usable) * .2 + 90px); }
+  #app.home .lock { scroll-margin-bottom:calc(var(--float-h) + 80px); }
   .today-float { position:fixed; z-index:19; left:0; right:0; bottom:calc(60px + env(safe-area-inset-bottom, 0px));
     max-width:480px; margin:0 auto; padding:0 max(12px, env(safe-area-inset-left, 0px)) 6px; background:var(--paper); }
-  .today-float .tf { height:calc(var(--usable) * .2 - 6px); max-height:62dvh; overflow:auto;
-    padding:8px 12px 10px; box-shadow:0 -6px 18px rgba(0,0,0,.08); display:flex; flex-direction:column; justify-content:center; gap:6px; }
-  .tf.open { height:auto; }
+  .today-float .tf { max-height:62dvh; overflow:auto;
+    padding:10px 12px; box-shadow:0 -6px 18px rgba(0,0,0,.08); display:flex; flex-direction:column; justify-content:center; gap:6px; }
   .tf .q { font-size:clamp(17px, 2.5dvh, 20px); font-weight:700; line-height:1.2; word-break:keep-all; }
   .tf .q small { font-size:15px; color:var(--mute); font-weight:400; margin-left:4px; }
   .tf .choices { margin-top:0; gap:8px; } .tf .choices .btn { padding:clamp(4px, 1dvh, 9px) 8px; font-size:18px; }
