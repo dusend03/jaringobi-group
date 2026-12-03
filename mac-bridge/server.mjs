@@ -223,8 +223,8 @@ const SYN = [['아이폰', 'iphone'], ['에어팟', 'airpods'], ['갤럭시', 'g
   ['프로', 'pro'], ['맥스', 'max'], ['미니', 'mini'], ['플러스', 'plus'], ['울트라', 'ultra'], ['에어', 'air'], ['라이트', 'lite'], ['스위치', 'switch'], ['닌텐도', 'nintendo']];
 const VARIANT = ['pro', 'max', 'mini', 'plus', 'ultra', 'air', 'lite', 'fe', 'se'];
 // 중고 거래 판매처는 믿고 사기 어려워서 빼요.
-// (KREAM은 정품 검수를 거치는 새 상품 리셀이라 남겨요. 앱에서 '리셀' 표시를 붙여요.)
-const SKIP_MALL = /번개장터|중고나라|솔드아웃|soldout|당근|아울렛중고/i;
+// KREAM 같은 리셀 시세도 정가가 아니라서 빼요.
+const SKIP_MALL = /번개장터|중고나라|솔드아웃|soldout|당근|아울렛중고|kream|크림/i;
 // 용량·크기: 256GB, 1TB, 45mm, 13인치 …
 const capOf = name => { const m = String(name).toLowerCase().replace(/\s+/g, '').match(/(\d+(?:\.\d+)?)(gb|tb|mm|인치|inch)/); return m ? m[1] + m[2].replace('inch', '인치') : ''; };
 // 낱말 단위로만 바꿔요: '아이폰18' → 'iphone 18', '프로맥스' → 'pro max'. '스타라이트'처럼 낱말 가운데 든 건 그대로.
