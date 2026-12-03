@@ -179,7 +179,12 @@ async function naverApi(q, sort) {
 
 // 같은 검색은 3시간 동안 다시 써요. 발표 전에 미리 한 번 검색해 두면, 발표 중에는 쇼핑몰에 다시 접속하지 않아요.
 // (짧은 시간에 여러 번 접속하면 보안 확인이 떠요. 보안 확인이 뜨면 거기서 멈추고 앱에 알려요. 사람이 직접 풀어야 해요.)
+// 저장된 결과는 파일(.cache.json)에도 남겨서, 서버를 다시 켜도 3시간 안의 결과는 다시 접속하지 않고 써요.
+const CACHE_FILE = path.join(DIR, '.cache.json');
 const cache = new Map();
+try { for (const [k, v] of Object.entries(JSON.parse(readFileSync(CACHE_FILE, 'utf8')))) if (Date.now() - v.t < 3 * 3600e3) cache.set(k, v); } catch (e) {}
+let saveTimer = 0;
+const saveCache = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { writeFileSync(CACHE_FILE, JSON.stringify(Object.fromEntries(cache))); } catch (e) {} }, 500); };
 // 띄어쓰기·대소문자가 달라도 같은 검색으로 봐요 ('에어팟맥스2' = '에어팟 맥스 2')
 const cacheKey = (src, q, sort) => `${src}|${sort}|${q.toLowerCase().replace(/\s+/g, '')}`;
 const cached = (src, q, sort) => { const h = cache.get(cacheKey(src, q, sort)); return h && Date.now() - h.t < 3 * 3600e3 ? h.d : null; };
@@ -199,7 +204,7 @@ async function search(src, q, sort, prio = false) {
   }
   log(`검색 ${src}${sort === 'price' ? '(낮은 가격순)' : ''} "${q}" → ${d.ok ? d.items.length + '개' : '실패 ' + d.reason} (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
   // 너무 적게 읽힌 결과(페이지가 덜 떴을 때)는 저장하지 않아요. 다음에 다시 찾게.
-  if (d.ok && d.items.length >= (src === 'coupang' ? 6 : 3)) cache.set(key, { t: Date.now(), d });
+  if (d.ok && d.items.length >= (src === 'coupang' ? 6 : 3)) { cache.set(key, { t: Date.now(), d }); saveCache(); }
   return d;
 }
 
@@ -209,6 +214,10 @@ const SKIP = /대여|렌탈|중고|리퍼|케이스|파우치|필름만|스킨|�
 const SYN = [['아이폰', 'iphone'], ['에어팟', 'airpods'], ['갤럭시', 'galaxy'], ['아이패드', 'ipad'], ['맥북', 'macbook'], ['애플워치', 'applewatch'],
   ['프로', 'pro'], ['맥스', 'max'], ['미니', 'mini'], ['플러스', 'plus'], ['울트라', 'ultra'], ['에어', 'air'], ['라이트', 'lite'], ['스위치', 'switch'], ['닌텐도', 'nintendo']];
 const VARIANT = ['pro', 'max', 'mini', 'plus', 'ultra', 'air', 'lite', 'fe', 'se'];
+// 리셀·중고 판매처는 믿고 사기 어려워서 빼요.
+const SKIP_MALL = /kream|크림|번개장터|중고나라|솔드아웃|soldout|당근|리셀|아울렛중고/i;
+// 용량·크기: 256GB, 1TB, 45mm, 13인치 …
+const capOf = name => { const m = String(name).toLowerCase().replace(/\s+/g, '').match(/(\d+(?:\.\d+)?)(gb|tb|mm|인치|inch)/); return m ? m[1] + m[2].replace('inch', '인치') : ''; };
 // 낱말 단위로만 바꿔요: '아이폰18' → 'iphone 18', '프로맥스' → 'pro max'. '스타라이트'처럼 낱말 가운데 든 건 그대로.
 const SYN_SORTED = [...SYN].sort((a, b) => b[0].length - a[0].length);
 function canonWord(w) {
@@ -237,14 +246,17 @@ const TOP = 8;
 function ranked(d, q, src, target = 0) {
   const fits = sameModel(q);
   const list = (d.ok ? d.items : []).map((it, i) => ({ ...it, src, rank: i + 1 }))
-    .filter(it => !it.ad && !SKIP.test(it.name) && (!target || it.price >= target * 0.5));
+    .filter(it => !it.ad && !SKIP.test(it.name) && !SKIP_MALL.test(it.mall || '') && (!target || it.price >= target * 0.5));
   const same = list.filter(it => fits(it.name));
   const prices = same.map(it => it.price).sort((a, b) => a - b), mid = prices[Math.floor(prices.length / 2)] || 0;
   const real = same.filter(it => it.price >= mid * 0.5); // 같은 모델인데 너무 싼 건(구성품만 등) 빼요
   const top = real.filter(it => it.rank <= TOP).sort((a, b) => a.price - b.price);
   const rest = real.filter(it => it.rank > TOP).sort((a, b) => a.price - b.price);
   const near = list.filter(it => !real.includes(it));
-  return { best: top[0] || rest[0] || null, order: [...top, ...rest, ...near] };
+  const real2 = [...top, ...rest];
+  // 다른 쇼핑몰과 같은 용량으로 맞출 때 쓰는 함수: 그 용량 중 신뢰 우선 최저가
+  const withCap = cap => real2.find(it => capOf(it.name) === cap) || null;
+  return { best: top[0] || rest[0] || null, order: [...top, ...rest, ...near], withCap };
 }
 
 // 사기 전에 최저가: 쇼핑몰별 후보(신뢰 우선 순서). 앱이 '이 상품이 맞나요?'로 하나씩 물어봐요.
@@ -259,6 +271,14 @@ async function lowest(q, target, prio = false) {
 async function find(q, prio = false) {
   const [cd, nd] = [await search('coupang', q, '', prio), await search('naver', q, '', prio)];
   const c = ranked(cd, q, 'coupang'), n = ranked(nd, q, 'naver');
+  // 공정한 비교: 검색어에 용량이 없으면, 더 싼 쪽의 용량에 맞춰 다른 쪽도 같은 용량을 찾아요.
+  if (c.best && n.best && !capOf(q)) {
+    const cheap = c.best.price <= n.best.price ? c.best : n.best, cap = capOf(cheap.name);
+    if (cap) {
+      if (capOf(c.best.name) !== cap) c.best = c.withCap(cap) || c.best;
+      if (capOf(n.best.name) !== cap) n.best = n.withCap(cap) || n.best;
+    }
+  }
   const firsts = [c.best, n.best].filter(Boolean).sort((a, b) => a.price - b.price);
   const seen = new Set(), items = [];
   for (const it of [...firsts, ...[...c.order, ...n.order].sort((a, b) => (sameRankKey(a) - sameRankKey(b)))]) {
