@@ -98,7 +98,11 @@ const items = await page.evaluate(() => {
     const priceText = (pi >= 0 && /원$/.test(parts[pi + 1] || '') ? parts[pi + 1] : parts.find(s => /^[\\d,]+원$/.test(s))) || '';
     const price = Number(priceText.replace(/[^\\d]/g, '')) || 0;
     const ad = /광고|AD\\b/.test(li.innerText.slice(0, 40));
-    if (name && price && /^https:/.test(image)) out.push({ name: name.slice(0, 80), price, image, link, mall: '쿠팡', ad });
+    // 카드에서 필요한 것만: 도착일·배송비·리뷰 수
+    const arrive = parts.find(s => /도착/.test(s) && s.length < 20) || '';
+    const ship = parts.find(s => /^무료배송$|^배송비/.test(s)) || '';
+    const rv = (parts.find(s => /^\\([\\d,]+\\)$/.test(s)) || '').replace(/[^\\d]/g, '');
+    if (name && price && /^https:/.test(image)) out.push({ name: name.slice(0, 80), price, image, link, mall: '쿠팡', ad, info: { arrive, ship, reviews: Number(rv) || 0 } });
     if (out.length >= 24) break;
   }
   return out;
@@ -129,7 +133,11 @@ const items = await page.evaluate(() => {
     const me = c.querySelector('[class*=mall_title], [class*=mall_name]');
     const mall0 = (me ? me.textContent : '').split(/정보|상품만/)[0].trim().slice(0, 20);
     const mall = !mall0 || /최저가|카탈로그/.test(mall0) ? '네이버 가격비교' : mall0;
-    if (name && price && /^https:/.test(image)) out.push({ name: name.slice(0, 80), price, image, link: a.href, mall });
+    const txt = c.innerText.replace(/\\s+/g, ' ');
+    const ship = /무료배송/.test(txt) ? '무료배송' : ((txt.match(/배송비\\s?[\\d,]+원/) || [''])[0]);
+    const rv = (txt.match(/리뷰\\s?([\\d,]+)/) || ['', ''])[1].replace(/,/g, '');
+    const sellers = (txt.match(/판매처\\s?([\\d,]+)/) || ['', ''])[1].replace(/,/g, '');
+    if (name && price && /^https:/.test(image)) out.push({ name: name.slice(0, 80), price, image, link: a.href, mall, info: { ship, reviews: Number(rv) || 0, sellers: Number(sellers) || 0 } });
     if (out.length >= 24) break;
   }
   return out;
@@ -214,8 +222,9 @@ const SKIP = /대여|렌탈|중고|리퍼|케이스|파우치|필름만|스킨|�
 const SYN = [['아이폰', 'iphone'], ['에어팟', 'airpods'], ['갤럭시', 'galaxy'], ['아이패드', 'ipad'], ['맥북', 'macbook'], ['애플워치', 'applewatch'],
   ['프로', 'pro'], ['맥스', 'max'], ['미니', 'mini'], ['플러스', 'plus'], ['울트라', 'ultra'], ['에어', 'air'], ['라이트', 'lite'], ['스위치', 'switch'], ['닌텐도', 'nintendo']];
 const VARIANT = ['pro', 'max', 'mini', 'plus', 'ultra', 'air', 'lite', 'fe', 'se'];
-// 리셀·중고 판매처는 믿고 사기 어려워서 빼요.
-const SKIP_MALL = /kream|크림|번개장터|중고나라|솔드아웃|soldout|당근|리셀|아울렛중고/i;
+// 중고 거래 판매처는 믿고 사기 어려워서 빼요.
+// (KREAM은 정품 검수를 거치는 새 상품 리셀이라 남겨요. 앱에서 '리셀' 표시를 붙여요.)
+const SKIP_MALL = /번개장터|중고나라|솔드아웃|soldout|당근|아울렛중고/i;
 // 용량·크기: 256GB, 1TB, 45mm, 13인치 …
 const capOf = name => { const m = String(name).toLowerCase().replace(/\s+/g, '').match(/(\d+(?:\.\d+)?)(gb|tb|mm|인치|inch)/); return m ? m[1] + m[2].replace('inch', '인치') : ''; };
 // 낱말 단위로만 바꿔요: '아이폰18' → 'iphone 18', '프로맥스' → 'pro max'. '스타라이트'처럼 낱말 가운데 든 건 그대로.
