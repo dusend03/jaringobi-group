@@ -1018,7 +1018,8 @@
           <p class="cf-name">${esc(it.name)}</p>
           <p class="cf-price">${it.price ? won(it.price) : '가격은 직접 적어 주세요'}<span class="s-mall"> · ${esc(srcName(it))}</span></p>
           ${safeLink(it.link) ? `<a class="f-go" href="${esc(safeLink(it.link))}" target="_blank" rel="noopener noreferrer">${icon('link')}${esc(srcName(it))}에서 상품 보러 가기</a>` : ''}
-          <div class="choices"><button class="btn crayon alt" data-cfno>${icon('x')}아니에요</button><button class="btn ink" data-cfok>${icon('check')}맞아요, 걸기</button></div>`);
+          <div class="choices"><button class="btn crayon alt" data-cfno>${icon('x')}아니에요</button><button class="btn ink" data-cfok>${icon('check')}맞아요, 걸기</button></div>
+          <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button><button class="undo" data-no>닫기</button></div>`);
       },
       manual: () => {
         const e = encodeURIComponent(q);
