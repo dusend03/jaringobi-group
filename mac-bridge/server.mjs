@@ -117,6 +117,32 @@ const items = await page.evaluate(() => {
 console.log('RESULT:' + JSON.stringify({ ok: items.length > 0, src: 'naver', items, reason: items.length ? undefined : 'empty' }));
 `;
 
+// 상품 링크 하나 읽기: 사진·이름·가격. 보안 확인(캡차)이 뜨면 그렇다고 알려 줘요.
+const itemScript = url => `
+await page.goto(${JSON.stringify(url)}, { timeout: 40000 });
+await page.waitForTimeout(3500);
+const d = await page.evaluate(() => {
+  const body = document.body ? document.body.innerText : '';
+  if (/보안 확인을 완료|Access Denied|자동입력 방지|captcha/i.test(body.slice(0, 400))) return { ok: false, reason: 'captcha' };
+  const meta = p => (document.querySelector('meta[property="' + p + '"], meta[name="' + p + '"]') || {}).content || '';
+  let ld = null;
+  for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+    try { const j = JSON.parse(s.textContent); const arr = [].concat(j['@graph'] || j); ld = arr.find(x => /Product/.test(String(x['@type']))) || ld; } catch (e) {}
+  }
+  const abs = u => !u ? '' : u.startsWith('//') ? 'https:' + u : u;
+  const name = String((ld && ld.name) || meta('og:title') || document.title || '').replace(/\\s*[|\\-]\\s*(쿠팡|[^|\\-]*카테고리|네이버.*|[^|]*스토어)\\s*$/,'').replace(/\\s*-\\s*[^-]+\\s*\\|\\s*쿠팡$/, '').trim();
+  const image = abs(meta('og:image') || (ld && [].concat(ld.image || [])[0]) || '');
+  const offers = ld && [].concat(ld.offers || [])[0];
+  let price = Number(offers && (offers.price || offers.lowPrice)) || Number(meta('product:price:amount')) || 0;
+  if (!price) {
+    const t = [...document.querySelectorAll('[class*=price], [class*=Price]')].filter(e => e.children.length < 3).map(e => e.textContent.replace(/\\s+/g, ' ')).find(s => /\\d[\\d,]{2,}\\s*원/.test(s)) || '';
+    price = Number(((t.match(/\\d[\\d,]{2,}(?=\\s*원)/) || [''])[0]).replace(/,/g, '')) || 0;
+  }
+  return { ok: !!(name && (image || price)), item: { name: name.slice(0, 80), image, price, link: location.href.split('#')[0], mall: location.hostname.includes('coupang') ? '쿠팡' : location.hostname.replace(/^www\\./, '') }, reason: name ? undefined : 'not-found' };
+});
+console.log('RESULT:' + JSON.stringify(d));
+`;
+
 // 네이버 쇼핑 검색 공식 API (키가 있을 때)
 async function naverApi(q, sort) {
   const r = await fetch(`https://openapi.naver.com/v1/search/shop.json?query=${encodeURIComponent(q)}&display=40&sort=${sort === 'price' ? 'asc' : 'sim'}`, {
@@ -159,11 +185,16 @@ async function lowest(q, target) {
   // 연도(2026)·수량(20p, 1개)은 모델명이 아니라서 빼요.
   const toks = q.toLowerCase().split(/[\s,+/()]+/).filter(t => t && !/^(19|20)\d\d$/.test(t) && !/^\d+(p|개|세트|매|장|팩|입|ml|g|kg|cm|mm)$/.test(t));
   const fits = name => { const n = norm(name); return toks.filter(t => /\d/.test(t)).every(t => n.includes(t)) && toks.filter(t => n.includes(t)).length >= Math.ceil(toks.length * 0.6); };
-  const pick = d => (d.ok ? d.items : []).filter(it => !it.ad && !SKIP.test(it.name) && fits(it.name) && (!target || it.price >= target * 0.5)).sort((a, b) => a.price - b.price)[0] || null;
+  // 후보 여러 개: 같은 물건으로 보이는 것(싼 순) 먼저, 그다음 나머지. 앱이 '이 상품이 맞나요?'로 하나씩 물어봐요.
+  const pick = d => {
+    const list = (d.ok ? d.items : []).filter(it => !it.ad && !SKIP.test(it.name) && (!target || it.price >= target * 0.5));
+    const good = list.filter(it => fits(it.name)).sort((a, b) => a.price - b.price);
+    return [...good, ...list.filter(it => !good.includes(it))].slice(0, 6);
+  };
   // 낮은 가격순 결과는 케이스·액세서리가 앞을 채워서, 정확도순 결과에서 같은 물건 중 가장 싼 걸 골라요.
   const coupang = pick(await search('coupang', q, ''));
   const naver = pick(await search('naver', q, ''));
-  return { ok: !!(coupang || naver), coupang, naver };
+  return { ok: !!(coupang.length || naver.length), coupang, naver };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -181,6 +212,15 @@ const server = http.createServer(async (req, res) => {
       const src = u.searchParams.get('src') === 'naver' ? 'naver' : 'coupang';
       if (!q) return send({ ok: false, reason: 'no-query' });
       return send(await search(src, q, u.searchParams.get('sort') === 'price' ? 'price' : ''));
+    }
+    if (u.pathname === '/item') {
+      let link = ''; try { const x = new URL(String(u.searchParams.get('url') || '')); if (/^https?:$/.test(x.protocol)) link = x.href; } catch (e) {}
+      if (!link) return send({ ok: false, reason: 'bad-url' });
+      // 네이버 상품 페이지(스마트스토어·카탈로그)는 자주 열면 보안 확인이 떠서 열지 않아요.
+      if (/(^|\.)naver\.com$/.test(new URL(link).hostname)) return send({ ok: false, reason: 'naver-page' });
+      const t0 = Date.now(), d = await ego(itemScript(link));
+      log(`링크 읽기 ${link.slice(0, 60)} → ${d.ok ? `${d.item.name.slice(0, 20)} ${d.item.price}원` : '실패 ' + d.reason} (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
+      return send(d);
     }
     if (u.pathname === '/lowest') {
       if (!q) return send({ ok: false, reason: 'no-query' });
