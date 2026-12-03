@@ -999,7 +999,8 @@
       busy = false;
       const items = (d?.ok ? d.items : []).filter(it => !it.ad && it.price && it.image).slice(0, 20);
       if (items.length) lastFind.items = items;
-      else msg = d?.reason === 'no-bridge' ? '쿠팡 검색은 맥 검색 서버가 켜져 있을 때 돼요. 네이버 쇼핑으로 찾거나 직접 작성해 주세요.'
+      else msg = d?.reason === 'captcha' ? `${SRC[src]}가 보안 확인을 요청했어요. 맥의 브라우저에서 직접 풀거나, 링크 붙여넣기·직접 작성하기를 써 주세요.`
+        : d?.reason === 'no-bridge' ? '검색은 맥 검색 서버가 켜져 있을 때 돼요. 링크 붙여넣기나 직접 작성하기를 써 주세요.'
         : d?.reason === 'empty' ? '찾는 물건이 없어요. 다른 이름으로 검색해 보세요.'
         : '지금은 검색이 안 돼요. 잠시 뒤 다시 하거나 직접 작성해 주세요.';
       paint();
