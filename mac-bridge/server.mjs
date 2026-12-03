@@ -164,7 +164,8 @@ async function naverApi(q, sort) {
 // (짧은 시간에 여러 번 접속하면 보안 확인이 떠요. 보안 확인이 뜨면 거기서 멈추고 앱에 알려요. 사람이 직접 풀어야 해요.)
 const cache = new Map();
 async function search(src, q, sort) {
-  const key = `${src}|${sort}|${q}`;
+  // 띄어쓰기·대소문자가 달라도 같은 검색으로 봐요 ('에어팟맥스2' = '에어팟 맥스 2')
+  const key = `${src}|${sort}|${q.toLowerCase().replace(/\s+/g, '')}`;
   const hit = cache.get(key); if (hit && Date.now() - hit.t < 3 * 3600e3) return hit.d;
   const t0 = Date.now();
   let d;
