@@ -656,13 +656,19 @@
     const q = new URLSearchParams(location.search).get('bridge');
     if (q !== null) { try { /^https?:\/\//.test(q) ? localStorage.setItem(BRIDGE_KEY, q) : localStorage.removeItem(BRIDGE_KEY); } catch (e) {} }
     if (location.search) history.replaceState(null, '', location.pathname + location.hash);
-    const tries = [];
-    try { const s = localStorage.getItem(BRIDGE_KEY); if (s) tries.push(s); } catch (e) {}
-    try { const g = await (await fetch(`${BRIDGE_GIST}?t=${Date.now()}`, { cache: 'no-store' })).json(); if (g?.url) tries.push(g.url); } catch (e) {}
-    for (const u of tries) {
-      bridge.url = String(u).replace(/\/+$/, '');
+    // 주소 후보: 이 기기에 저장된 주소 → gist 파일(몇 분 늦게 바뀔 수 있음) → GitHub API(늦지 않음)
+    const sources = [
+      async () => store.get(BRIDGE_KEY),
+      async () => (await (await fetch(`${BRIDGE_GIST}?t=${Date.now()}`, { cache: 'no-store' })).json())?.url,
+      async () => JSON.parse((await (await fetch(`https://api.github.com/gists/${BRIDGE_GIST.split('/')[4]}`, { cache: 'no-store' })).json()).files['bridge.json'].content)?.url,
+    ];
+    const tried = new Set();
+    for (const src of sources) {
+      let u = ''; try { u = String((await src()) || '').replace(/\/+$/, ''); } catch (e) {}
+      if (!u || tried.has(u)) continue; tried.add(u);
+      bridge.url = u;
       const h = await bridgeFetch('/health', 6000);
-      if (h?.ok) { bridge.state = 'on'; bridge.host = !!h.host; bridge.paused = !!h.paused; return; }
+      if (h?.ok) { bridge.state = 'on'; bridge.host = !!h.host; bridge.paused = !!h.paused; store.set(BRIDGE_KEY, u); return; }
     }
     bridge.url = ''; bridge.state = 'off';
   }
