@@ -24,14 +24,30 @@ const envFile = path.join(DIR, '.env');
 if (existsSync(envFile)) for (const line of readFileSync(envFile, 'utf8').split('\n')) {
   const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/); if (m) env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
 }
+// 발표자 열쇠: 발표 화면을 ?host=열쇠 로 한 번 열면 그 화면의 검색이 항상 먼저 돼요. 없으면 만들어서 .env에 적어 둬요.
+let HOST_KEY = env.HOST_KEY;
+if (!HOST_KEY) {
+  HOST_KEY = 'gulbi-' + Math.random().toString(36).slice(2, 7);
+  try { writeFileSync(envFile, (existsSync(envFile) ? readFileSync(envFile, 'utf8').replace(/\n?$/, '\n') : '') + `HOST_KEY=${HOST_KEY}\n`); } catch (e) {}
+}
 const NAVER = env.NAVER_CLIENT_ID && env.NAVER_CLIENT_SECRET ? { id: env.NAVER_CLIENT_ID, secret: env.NAVER_CLIENT_SECRET } : null;
 
 const log = (...a) => console.log(new Date().toLocaleTimeString('ko-KR'), ...a);
 
 // ── ego 브라우저: 한 번에 하나씩 (같은 탭을 다시 써요) ──
-let chain = Promise.resolve();
-function ego(body, timeoutMs = 70000) {
-  const run = () => new Promise(resolve => {
+// 발표자 요청(prio)은 줄 맨 앞에 서요. 청중이 많이 검색해도 발표 화면이 밀리지 않게.
+const jobs = []; let running = 0;
+const busy = () => jobs.length + running;
+function ego(body, timeoutMs = 70000, prio = false) {
+  return new Promise(resolve => { const j = { body, timeoutMs, resolve }; prio ? jobs.unshift(j) : jobs.push(j); pump(); });
+}
+function pump() {
+  if (running || !jobs.length) return;
+  running = 1; const j = jobs.shift();
+  runEgo(j.body, j.timeoutMs).then(r => { j.resolve(r); running = 0; pump(); });
+}
+function runEgo(body, timeoutMs) {
+  return new Promise(resolve => {
     const script = `
 const SPACE = ${JSON.stringify(SPACE)};
 const found = (await listTaskSpaces()).find(s => s.name === SPACE);
@@ -56,9 +72,6 @@ ${body}
     });
     p.stdin.end(script);
   });
-  const next = chain.then(run, run);
-  chain = next.catch(() => {});
-  return next;
 }
 
 // 쿠팡 검색 결과 페이지 읽기. sort=price 이면 낮은 가격순.
@@ -163,14 +176,16 @@ async function naverApi(q, sort) {
 // 같은 검색은 3시간 동안 다시 써요. 발표 전에 미리 한 번 검색해 두면, 발표 중에는 쇼핑몰에 다시 접속하지 않아요.
 // (짧은 시간에 여러 번 접속하면 보안 확인이 떠요. 보안 확인이 뜨면 거기서 멈추고 앱에 알려요. 사람이 직접 풀어야 해요.)
 const cache = new Map();
-async function search(src, q, sort) {
-  // 띄어쓰기·대소문자가 달라도 같은 검색으로 봐요 ('에어팟맥스2' = '에어팟 맥스 2')
-  const key = `${src}|${sort}|${q.toLowerCase().replace(/\s+/g, '')}`;
-  const hit = cache.get(key); if (hit && Date.now() - hit.t < 3 * 3600e3) return hit.d;
+// 띄어쓰기·대소문자가 달라도 같은 검색으로 봐요 ('에어팟맥스2' = '에어팟 맥스 2')
+const cacheKey = (src, q, sort) => `${src}|${sort}|${q.toLowerCase().replace(/\s+/g, '')}`;
+const cached = (src, q, sort) => { const h = cache.get(cacheKey(src, q, sort)); return h && Date.now() - h.t < 3 * 3600e3 ? h.d : null; };
+async function search(src, q, sort, prio = false) {
+  const key = cacheKey(src, q, sort);
+  const hit = cached(src, q, sort); if (hit) return hit;
   const t0 = Date.now();
   let d;
   if (src === 'naver' && NAVER) { try { d = await naverApi(q, sort); } catch (e) { d = { ok: false, reason: 'api-failed' }; } }
-  if (!d || !d.ok) d = await ego(src === 'coupang' ? coupangScript(q, sort) : naverScript(q, sort));
+  if (!d || !d.ok) d = await ego(src === 'coupang' ? coupangScript(q, sort) : naverScript(q, sort), 70000, prio);
   // 검색어와 상관없는 광고 상품은 빼요: 숫자 아닌 검색어 낱말이 하나라도 이름에 있어야 해요.
   if (d.ok) {
     const words = q.toLowerCase().split(/\s+/).filter(w => w && !/^\d+$/.test(w));
@@ -185,7 +200,7 @@ async function search(src, q, sort) {
 
 // 사기 전에 최저가: 같은 물건 중 가장 싼 것. 목표 가격의 절반보다 싼 것(케이스·대여·중고 같은 것)은 빼요.
 const SKIP = /대여|렌탈|중고|리퍼|케이스|파우치|필름만|스킨|보호/;
-async function lowest(q, target) {
+async function lowest(q, target, prio = false) {
   // 같은 물건인지: 숫자가 든 낱말(모델명)은 모두, 나머지 낱말은 60% 이상 이름에 있어야 해요.
   const norm = s => String(s).toLowerCase().replace(/\s+/g, '');
   // 연도(2026)·수량(20p, 1개)은 모델명이 아니라서 빼요.
@@ -198,15 +213,15 @@ async function lowest(q, target) {
     return [...good, ...list.filter(it => !good.includes(it))].slice(0, 6);
   };
   // 낮은 가격순 결과는 케이스·액세서리가 앞을 채워서, 정확도순 결과에서 같은 물건 중 가장 싼 걸 골라요.
-  const coupang = pick(await search('coupang', q, ''));
-  const naver = pick(await search('naver', q, ''));
+  const coupang = pick(await search('coupang', q, '', prio));
+  const naver = pick(await search('naver', q, '', prio));
   return { ok: !!(coupang.length || naver.length), coupang, naver };
 }
 
 // 굴비 찾기: 쿠팡·네이버를 둘 다 찾아서, 같은 물건으로 보이는 것 중 가장 싼 것부터 후보로.
 // 케이스·대여 같은 것은 빼고, 같은 물건 후보 가격의 중간값 절반보다 싼 것(액세서리)도 빼요.
-async function find(q) {
-  const [c, n] = [await search('coupang', q, ''), await search('naver', q, '')];
+async function find(q, prio = false) {
+  const [c, n] = [await search('coupang', q, '', prio), await search('naver', q, '', prio)];
   const all = [...(c.ok ? c.items.map(it => ({ ...it, src: 'coupang' })) : []), ...(n.ok ? n.items.map(it => ({ ...it, src: 'naver' })) : [])]
     .filter(it => !it.ad && !SKIP.test(it.name));
   const norm = s => String(s).toLowerCase().replace(/\s+/g, '');
@@ -223,6 +238,9 @@ async function find(q) {
   return { ok: items.length > 0, items, cheapest: { coupang: best('coupang'), naver: best('naver') }, reason };
 }
 
+const lastBy = new Map();
+// 시연 중 잠깐 멈춤: 발표자가 켜면 청중은 '이미 찾아 둔 검색'만 볼 수 있어요.
+let paused = false;
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -232,16 +250,39 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const send = (o, code = 200) => { res.statusCode = code; res.end(JSON.stringify(o)); };
   const q = String(u.searchParams.get('q') || '').trim().slice(0, 60);
+  // 청중 제한: 이미 누가 찾아 둔 검색은 누구나 바로. 처음 찾는 검색은 한 사람(기기)당 20초에 한 번,
+  // 줄이 밀려 있으면 바로 '지금 찾는 사람이 많아요'. 발표자(host)는 제한 없이 줄 맨 앞.
+  const isHost = u.searchParams.get('host') === HOST_KEY;
+  const cid = String(u.searchParams.get('cid') || req.headers['cf-connecting-ip'] || 'anon').slice(0, 40);
+  const gate = needs => {
+    if (isHost) return null;
+    if (needs.length && needs.every(([s, qq, so]) => cached(s, qq, so))) return null;
+    if (paused) return 'paused';
+    if (busy() >= 2) return 'busy';
+    const last = lastBy.get(cid) || 0;
+    if (Date.now() - last < 20000) return 'slow-down';
+    lastBy.set(cid, Date.now()); return null;
+  };
   try {
-    if (u.pathname === '/health') return send({ ok: true, name: 'jaringobi-bridge', naverApi: !!NAVER });
+    if (u.pathname === '/health') return send({ ok: true, name: 'jaringobi-bridge', host: isHost, busy: busy(), paused });
+    if (u.pathname === '/pause') {
+      if (!isHost) return send({ ok: false, reason: 'not-host' }, 403);
+      paused = u.searchParams.get('on') === '1';
+      log(paused ? '⏸ 시연 중: 청중 새 검색 잠깐 멈춤' : '▶ 청중 검색 다시 열림');
+      return send({ ok: true, paused });
+    }
     if (u.pathname === '/search') {
       const src = u.searchParams.get('src') === 'naver' ? 'naver' : 'coupang';
       if (!q) return send({ ok: false, reason: 'no-query' });
-      return send(await search(src, q, u.searchParams.get('sort') === 'price' ? 'price' : ''));
+      const sort = u.searchParams.get('sort') === 'price' ? 'price' : '', g = gate([[src, q, sort]]);
+      if (g) return send({ ok: false, reason: g });
+      return send(await search(src, q, sort, isHost));
     }
     if (u.pathname === '/find') {
       if (!q) return send({ ok: false, reason: 'no-query' });
-      const t0 = Date.now(), d = await find(q);
+      const g = gate([['coupang', q, ''], ['naver', q, '']]);
+      if (g) { log(`굴비 찾기 "${q}" → 막음(${g})`); return send({ ok: false, reason: g }); }
+      const t0 = Date.now(), d = await find(q, isHost);
       log(`굴비 찾기 "${q}" → ${d.ok ? `후보 ${d.items.length}개, 가장 싼 것 ${d.items[0].price}원(${d.items[0].src})` : '실패 ' + d.reason} (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
       return send(d);
     }
@@ -250,20 +291,25 @@ const server = http.createServer(async (req, res) => {
       if (!link) return send({ ok: false, reason: 'bad-url' });
       // 네이버 상품 페이지(스마트스토어·카탈로그)는 자주 열면 보안 확인이 떠서 열지 않아요.
       if (/(^|\.)naver\.com$/.test(new URL(link).hostname)) return send({ ok: false, reason: 'naver-page' });
-      const t0 = Date.now(), d = await ego(itemScript(link));
+      const g = gate([['item', link, '']]);
+      if (g) return send({ ok: false, reason: g });
+      const t0 = Date.now(), d = await ego(itemScript(link), 70000, isHost);
       log(`링크 읽기 ${link.slice(0, 60)} → ${d.ok ? `${d.item.name.slice(0, 20)} ${d.item.price}원` : '실패 ' + d.reason} (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
       return send(d);
     }
     if (u.pathname === '/lowest') {
       if (!q) return send({ ok: false, reason: 'no-query' });
-      return send(await lowest(q, Number(u.searchParams.get('p')) || 0));
+      const g = gate([['coupang', q, ''], ['naver', q, '']]);
+      if (g) return send({ ok: false, reason: g });
+      return send(await lowest(q, Number(u.searchParams.get('p')) || 0, isHost));
     }
     send({ ok: false, reason: 'not-found' }, 404);
   } catch (e) { send({ ok: false, reason: 'error', detail: String(e.message || e).slice(0, 200) }, 500); }
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  log(`자린고비 검색 서버 켜짐: http://localhost:${PORT}  (네이버 ${NAVER ? '공식 API' : 'ego 브라우저'} · 쿠팡 ego 브라우저)`);
+  log(`자린고비 검색 서버 켜짐: http://localhost:${PORT}  (쿠팡·네이버 ego 브라우저)`);
+  log(`발표 화면은 이 주소로 한 번 열어 두세요 → ${APP}?host=${HOST_KEY}`);
   if (process.argv.includes('--tunnel')) tunnel();
 });
 
@@ -282,7 +328,8 @@ function tunnel() {
     execFile('gh', ['gist', 'edit', GIST_ID, '-f', 'bridge.json', tmp], err => {
       log(err ? `⚠️ gist에 주소를 못 올렸어요: ${err.message}` : 'gist에 주소를 올렸어요. 이제 어느 컴퓨터에서든 앱 주소만 열면 이 맥으로 연결돼요.');
       log(`외부 주소: ${url}`);
-      log(`앱: ${APP}   (안 붙으면 ${APP}?bridge=${url} 로 열기)`);
+      log(`청중: ${APP}`);
+      log(`발표 화면: ${APP}?host=${HOST_KEY}   (안 붙으면 ${APP}?host=${HOST_KEY}&bridge=${url})`);
     });
   };
   cf.stdout.on('data', onData); cf.stderr.on('data', onData);
