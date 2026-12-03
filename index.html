@@ -93,6 +93,7 @@
   .amount { text-align:center; margin:6px 0 10px; }
   .amount .now { font-size:40px; font-weight:700; }
   .amount .goal { font-size:24px; color:var(--mute); }
+  .goal-link { color:inherit; text-decoration:underline dotted; text-underline-offset:4px; } .goal-link small { font-size:12px; margin-left:4px; display:inline-block; text-decoration:none; }
   .track { height:30px; padding:5px; margin:0 4px; }
   .fill { height:100%; border-radius:12px 4px 14px 3px; background:
       repeating-linear-gradient(-55deg, var(--ink) 0 3px, transparent 3px 7px);
@@ -439,6 +440,10 @@
   const coupangLink = v => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' && /^(link\.coupang\.com|(www\.|m\.)?coupang\.com|coupa\.ng)$/i.test(u.hostname) ? u.href : ''; } catch (e) { return ''; } };
   // 검색으로 고른 물건의 판매처 주소(https만)
   const safeLink = v => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; } };
+  // 굴비 목표 가격을 누르면 그 가격을 찾은 판매처가 열려요.
+  const goalPrice = g => { const l = safeLink(g.link); if (!l) return won(g.price);
+    const where = /coupang\.com|coupa\.ng/.test(l) ? '쿠팡' : /naver\.com/.test(l) ? '네이버' : '판매처';
+    return `<a class="goal-link" href="${esc(l)}" target="_blank" rel="noopener noreferrer" title="이 가격을 판 ${where}에서 보기">${won(g.price)}<small>${where} ↗</small></a>`; };
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ── 줄에 매달린 굴비: 못에 줄 한 가닥으로 걸려 있고, 잡아서 흔들 수 있어요 ──
@@ -740,7 +745,7 @@
       <div class="hero">${hangHTML(g.photo, g.name || '목표 물건 사진', { drop: justHung })}</div>
       <div class="status">
         ${g.name ? `<p class="goal-name">${esc(g.name)}</p>` : ''}
-        <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
+        <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${goalPrice(g)}</span></div>
         <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
         <div class="pct"><span>달성률 <b>${pct >= 100 ? 100 : pct.toFixed(1)}%</b></span>${pct < 100 && dg
           ? `<span><b>${timesFor(g.price - sum).toLocaleString('ko-KR')}${timesUnit()}</b> 더 참으면 굴비 GET</span>`
@@ -1724,7 +1729,7 @@
       <div class="hero">${hangHTML(g.photo, g.name)}</div>
       <div class="status">
         <p class="goal-name">${esc(g.name)}${g.due ? ` <span class="dday">(${ddayOf(g.due)})</span>` : ''}</p>
-        <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${won(g.price)}</span></div>
+        <div class="amount"><span class="now">${won(sum)}</span> <span class="goal">/ ${goalPrice(g)}</span></div>
         <div class="track crayon"><div class="fill" style="width:${pct}%"></div></div>
         <div class="pct"><span>달성률 <b>${pct >= 100 ? 100 : pct.toFixed(1)}%</b></span><span>${myGap > 0 ? `내 몫 <b>${won(myGap)}</b> 남음` : '내 몫은 다 채웠어요 👏'}</span></div>
       </div>
