@@ -2,7 +2,7 @@
 // 자린고비 맥 검색 서버
 // 앱의 '굴비 달기 → 검색'과 '사기 전에 최저가부터'가 이 서버를 불러서 쿠팡·네이버 쇼핑을 실시간으로 찾아요.
 // - 쿠팡·네이버 쇼핑 페이지는 맥의 ego 브라우저(ego-browser)로 열어서 읽어요. 자동 브라우저는 두 곳 모두 막혀서요.
-// - mac-bridge/.env 에 NAVER_CLIENT_ID, NAVER_CLIENT_SECRET 이 있으면 네이버는 공식 검색 API로 더 빠르게 찾아요.
+// - 네이버 쇼핑 검색 오픈 API는 2026-07-31에 끝나서(API Hub로도 안 옮겨짐) 키로는 못 찾아요. 예전 키가 .env에 있으면 시도만 해요.
 // - `node server.mjs --tunnel` 로 켜면 cloudflared 임시 주소를 만들고, 그 주소를 gist에 올려요.
 //   앱은 열릴 때 gist에서 주소를 읽어 오니까, 학교 컴퓨터에서 앱 주소만 열어도 이 맥으로 연결돼요.
 import http from 'node:http';
@@ -65,6 +65,7 @@ ${body}
 const coupangScript = (q, sort) => `
 await page.goto(${JSON.stringify('https://www.coupang.com/np/search?q=' + encodeURIComponent(q) + (sort === 'price' ? '&sorter=salePriceAsc' : '') + '&listSize=36')}, { timeout: 40000 });
 await page.waitForSelector('a[href*="/vp/products/"]', { timeout: 15000 }).catch(() => {});
+if (/보안 확인을 완료|Access Denied|자동입력 방지/.test((await page.evaluate(() => document.body ? document.body.innerText.slice(0, 400) : '')))) { console.log('RESULT:' + JSON.stringify({ ok: false, reason: 'captcha' })); } else {
 const items = await page.evaluate(() => {
   const seen = new Set(), out = [];
   for (const li of document.querySelectorAll('li[class*=ProductUnit], li.search-product')) {
@@ -86,12 +87,14 @@ const items = await page.evaluate(() => {
   return out;
 });
 console.log('RESULT:' + JSON.stringify({ ok: items.length > 0, src: 'coupang', items, reason: items.length ? undefined : 'empty' }));
+}
 `;
 
 // 네이버 쇼핑 검색 결과 페이지 읽기 (키가 없을 때)
 const naverScript = (q, sort) => `
 await page.goto(${JSON.stringify('https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(q) + (sort === 'price' ? '&sort=price_asc' : ''))}, { timeout: 40000 });
 await page.waitForSelector('[class*=product_item]', { timeout: 15000 }).catch(() => {});
+if (/보안 확인을 완료|Access Denied|자동입력 방지/.test((await page.evaluate(() => document.body ? document.body.innerText.slice(0, 400) : '')))) { console.log('RESULT:' + JSON.stringify({ ok: false, reason: 'captcha' })); } else {
 await page.evaluate(() => window.scrollBy(0, 2400));
 await page.waitForTimeout(1200);
 const items = await page.evaluate(() => {
@@ -115,6 +118,7 @@ const items = await page.evaluate(() => {
   return out;
 });
 console.log('RESULT:' + JSON.stringify({ ok: items.length > 0, src: 'naver', items, reason: items.length ? undefined : 'empty' }));
+}
 `;
 
 // 상품 링크 하나 읽기: 사진·이름·가격. 보안 확인(캡차)이 뜨면 그렇다고 알려 줘요.
@@ -156,11 +160,12 @@ async function naverApi(q, sort) {
   return { ok: items.length > 0, src: 'naver', items, via: 'api', reason: items.length ? undefined : 'empty' };
 }
 
-// 같은 검색은 5분 동안 다시 쓰기
+// 같은 검색은 3시간 동안 다시 써요. 발표 전에 미리 한 번 검색해 두면, 발표 중에는 쇼핑몰에 다시 접속하지 않아요.
+// (짧은 시간에 여러 번 접속하면 보안 확인이 떠요. 보안 확인이 뜨면 거기서 멈추고 앱에 알려요. 사람이 직접 풀어야 해요.)
 const cache = new Map();
 async function search(src, q, sort) {
   const key = `${src}|${sort}|${q}`;
-  const hit = cache.get(key); if (hit && Date.now() - hit.t < 5 * 60e3) return hit.d;
+  const hit = cache.get(key); if (hit && Date.now() - hit.t < 3 * 3600e3) return hit.d;
   const t0 = Date.now();
   let d;
   if (src === 'naver' && NAVER) { try { d = await naverApi(q, sort); } catch (e) { d = { ok: false, reason: 'api-failed' }; } }
