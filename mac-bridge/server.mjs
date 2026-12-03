@@ -77,8 +77,12 @@ ${body}
 // 쿠팡 검색 결과 페이지 읽기. sort=price 이면 낮은 가격순.
 const coupangScript = (q, sort) => `
 await page.goto(${JSON.stringify('https://www.coupang.com/np/search?q=' + encodeURIComponent(q) + (sort === 'price' ? '&sorter=salePriceAsc' : '') + '&listSize=36')}, { timeout: 40000 });
-await page.waitForSelector('a[href*="/vp/products/"]', { timeout: 15000 }).catch(() => {});
-if (/보안 확인을 완료|Access Denied|자동입력 방지/.test((await page.evaluate(() => document.body ? document.body.innerText.slice(0, 400) : '')))) { console.log('RESULT:' + JSON.stringify({ ok: false, reason: 'captcha' })); } else {
+// 잠깐 뜨는 확인 화면은 저절로 넘어가기도 해서 8초까지 기다려 보고, 상품 목록(10개 이상)이 다 뜰 때까지 기다려요.
+const blocked = async () => /보안 확인을 완료|Access Denied|자동입력 방지|sec-if-cpt/.test(await page.evaluate(() => (document.body ? document.body.innerText.slice(0, 400) : '') + (document.getElementById('sec-if-cpt-container') ? ' sec-if-cpt' : '')));
+for (let i = 0; i < 8 && await blocked(); i++) await page.waitForTimeout(1000);
+await page.waitForFunction(() => document.querySelectorAll('li[class*=ProductUnit], li.search-product').length >= 10, undefined, { timeout: 12000 }).catch(() => {});
+await page.evaluate(() => window.scrollBy(0, 1200)); await page.waitForTimeout(600);
+if (await blocked()) { console.log('RESULT:' + JSON.stringify({ ok: false, reason: 'captcha' })); } else {
 const items = await page.evaluate(() => {
   const seen = new Set(), out = [];
   for (const li of document.querySelectorAll('li[class*=ProductUnit], li.search-product')) {
@@ -194,13 +198,14 @@ async function search(src, q, sort, prio = false) {
     if (hit.length >= 3) d = { ...d, items: hit };
   }
   log(`검색 ${src}${sort === 'price' ? '(낮은 가격순)' : ''} "${q}" → ${d.ok ? d.items.length + '개' : '실패 ' + d.reason} (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
-  if (d.ok) cache.set(key, { t: Date.now(), d });
+  // 너무 적게 읽힌 결과(페이지가 덜 떴을 때)는 저장하지 않아요. 다음에 다시 찾게.
+  if (d.ok && d.items.length >= (src === 'coupang' ? 6 : 3)) cache.set(key, { t: Date.now(), d });
   return d;
 }
 
 // ── 같은 물건 고르기 ──
 // 함정 상품(통신사 약정폰·목업·케이스·중고·대여 등)은 빼고, 한글·영어 모델명을 같이 봐요(프로=pro, 맥스=max …).
-const SKIP = /대여|렌탈|중고|리퍼|케이스|파우치|필름만|스킨|보호|통신사폰|번호이동|기기변경|약정|개통|공시지원|목업|모형|더미|진열|\[\s*(skt|kt|lg\s*u\+?|lgu\+?)\s*\]|sk텔레콤|lg유플러스|유플러스/i;
+const SKIP = /대여|렌탈|중고|리퍼|케이스|파우치|필름만|스킨|보호|통신사폰|번호이동|기기변경|약정|개통|공시지원|목업|모형|더미|진열|미개봉|\[\s*(skt|kt|lg\s*u\+?|lgu\+?)\s*\]|sk텔레콤|lg유플러스|유플러스/i;
 const SYN = [['아이폰', 'iphone'], ['에어팟', 'airpods'], ['갤럭시', 'galaxy'], ['아이패드', 'ipad'], ['맥북', 'macbook'], ['애플워치', 'applewatch'],
   ['프로', 'pro'], ['맥스', 'max'], ['미니', 'mini'], ['플러스', 'plus'], ['울트라', 'ultra'], ['에어', 'air'], ['라이트', 'lite'], ['스위치', 'switch'], ['닌텐도', 'nintendo']];
 const VARIANT = ['pro', 'max', 'mini', 'plus', 'ultra', 'air', 'lite', 'fe', 'se'];
