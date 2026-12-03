@@ -227,6 +227,8 @@
   .f-store b { font-size:20px; color:var(--ink); } .f-store .f-sn { font-size:15px; font-weight:700; } .f-store em { font-style:normal; font-size:12px; background:var(--ink); color:var(--paper); padding:1px 6px; border-radius:9px; margin-left:2px; }
   .f-store.on { border-color:var(--ink); color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
   .f-go { display:flex; align-items:center; justify-content:center; gap:4px; font-size:17px; color:var(--ink); text-decoration:underline; } .f-go .ico { width:20px; height:20px; }
+  .f-sample { display:flex; align-items:center; justify-content:center; gap:8px; margin:0 auto; padding:4px 14px 4px 4px; border:1.5px dashed #bbb; border-radius:999px; background:var(--paper); font:inherit; font-size:15px; color:var(--mute); cursor:pointer; }
+  .f-sample img { width:30px; height:30px; object-fit:contain; border-radius:50%; background:#fff; }
   .f-steps { margin:0; padding-left:22px; font-size:16px; line-height:1.5; word-break:keep-all; color:var(--mute); }
   /* 이 상품이 맞나요? */
   .cf-img { aspect-ratio:1; max-height:38dvh; margin:0 auto; display:flex; align-items:center; justify-content:center; background:#fff; border-radius:12px; overflow:hidden; }
@@ -637,24 +639,30 @@
   const BRIDGE_GIST = 'https://gist.githubusercontent.com/snowingjerry1-droid/4b2d1dfcbb5444b0302b30a9bedee2ea/raw/bridge.json';
   const BRIDGE_KEY = 'jaringobi.bridge';
   const bridge = { url: '', state: 'checking' }; // checking | on | off
+  // 기기마다 다른 번호(청중 검색 횟수 제한용, 개인정보 아님)와 발표자 열쇠(?host=…로 한 번 열면 이 기기에 저장)
+  const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+  const CID = store.get('jaringobi.cid') || (() => { const v = uid() + uid(); store.set('jaringobi.cid', v); return v; })();
+  const hostQ = new URLSearchParams(location.search).get('host');
+  if (hostQ !== null) store.set('jaringobi.host', hostQ.trim());
+  const HOST = store.get('jaringobi.host');
   async function bridgeFetch(path, ms = 45000) {
     const c = new AbortController(), tm = setTimeout(() => c.abort(), ms);
-    try { return await (await fetch(bridge.url + path, { signal: c.signal })).json(); }
+    const full = `${bridge.url}${path}${path.includes('?') ? '&' : '?'}cid=${encodeURIComponent(CID)}${HOST ? `&host=${encodeURIComponent(HOST)}` : ''}`;
+    try { return await (await fetch(full, { signal: c.signal })).json(); }
     catch (e) { return { ok: false, reason: 'fail' }; }
     finally { clearTimeout(tm); }
   }
   async function findBridge() {
     const q = new URLSearchParams(location.search).get('bridge');
-    if (q !== null) {
-      try { /^https?:\/\//.test(q) ? localStorage.setItem(BRIDGE_KEY, q) : localStorage.removeItem(BRIDGE_KEY); } catch (e) {}
-      history.replaceState(null, '', location.pathname + location.hash);
-    }
+    if (q !== null) { try { /^https?:\/\//.test(q) ? localStorage.setItem(BRIDGE_KEY, q) : localStorage.removeItem(BRIDGE_KEY); } catch (e) {} }
+    if (location.search) history.replaceState(null, '', location.pathname + location.hash);
     const tries = [];
     try { const s = localStorage.getItem(BRIDGE_KEY); if (s) tries.push(s); } catch (e) {}
     try { const g = await (await fetch(`${BRIDGE_GIST}?t=${Date.now()}`, { cache: 'no-store' })).json(); if (g?.url) tries.push(g.url); } catch (e) {}
     for (const u of tries) {
       bridge.url = String(u).replace(/\/+$/, '');
-      if ((await bridgeFetch('/health', 6000))?.ok) { bridge.state = 'on'; return; }
+      const h = await bridgeFetch('/health', 6000);
+      if (h?.ok) { bridge.state = 'on'; bridge.host = !!h.host; bridge.paused = !!h.paused; return; }
     }
     bridge.url = ''; bridge.state = 'off';
   }
@@ -999,6 +1007,7 @@
         <form class="s-form" data-sform><div class="input crayon"><input id="sQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="예: 에어팟 맥스 2" maxlength="60" value="${esc(q)}"></div>
           <button class="btn ink" type="submit">${icon('search')}찾기</button></form>
         ${note ? `<p class="f-note">${esc(note)}</p>` : ''}
+        <button class="f-sample" data-sample><img src="${SAMPLE_PHOTO}" alt="">예시로 걸기 · ${esc(SAMPLE_NAME)}</button>
         <div class="s-alt"><button class="undo" data-tolink>링크 붙여넣기</button><button class="undo" data-direct>직접 작성하기</button><button class="undo" data-no>닫기</button></div>`),
       finding: (msg) => sheet('찾는 중', `
         <p class="t">‘${esc(q)}’</p>
@@ -1024,12 +1033,13 @@
       manual: () => {
         const e = encodeURIComponent(q);
         return sheet('직접 찾아보기', `
-          <p class="t">직접 찾아봐 주세요</p>
+          <p class="t">${/시연 중|많아요|20초/.test(note) ? '잠깐만요!' : '직접 찾아봐 주세요'}</p>
           <p class="s f-sub">${esc(note || '찾는 상품이 아니었네요.')}</p>
           <ol class="f-steps"><li>쿠팡이나 네이버에서 상품을 찾아요.</li><li>상품 페이지에서 ‘공유 → 링크 복사’를 눌러요.</li><li>아래에 붙여 주시면 사진·이름·가격을 확인해 볼게요.</li></ol>
           ${q ? `<div class="choices f-open"><a class="btn crayon" href="https://www.coupang.com/np/search?q=${e}" target="_blank" rel="noopener noreferrer">${icon('link')}쿠팡에서 찾기</a><a class="btn crayon alt" href="https://search.shopping.naver.com/search/all?query=${e}" target="_blank" rel="noopener noreferrer">${icon('link')}네이버에서 찾기</a></div>` : ''}
           <div class="s-form"><div class="input crayon alt"><input id="cpIn" inputmode="url" enterkeyhint="go" placeholder="https://…" value="${esc(linkVal)}"></div>
             <button class="btn ink" data-fetch>${icon('check')}확인해 보기</button></div>
+        <button class="f-sample" data-sample><img src="${SAMPLE_PHOTO}" alt="">예시로 걸기 · ${esc(SAMPLE_NAME)}</button>
           <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button><button class="undo" data-direct>직접 작성하기</button><button class="undo" data-no>닫기</button></div>`);
       },
     };
@@ -1041,7 +1051,13 @@
       if (v === 'manual') el.querySelector('#cpIn').focus();
     };
     // 기다리는 동안 무엇을 하는지 차례로 보여 줘요.
-    const steps = list => { let k = 0; show('finding', list[0]); stepTimer = setInterval(() => { k = Math.min(k + 1, list.length - 1); const p = el.querySelector('#fStep'); if (p) p.textContent = list[k]; }, 2600); };
+    // 단계 글자를 차례로 보여 주고, 6초가 넘게 걸리면 '실제로 찾고 있어요'로 안심시켜요.
+    const steps = list => {
+      let k = 0; show('finding', list[0]);
+      stepTimer = setInterval(() => { k++; const p = el.querySelector('#fStep'); if (p) p.textContent = k < list.length ? list[k] : k >= list.length + 3 ? '실제로 찾고 있어요. 조금만 기다려 주세요…' : list[list.length - 1]; }, 1100);
+    };
+    // 결과가 너무 빨리 와도 찾는 과정은 3초쯤 보여 줘요(쿠팡 → 네이버 → 가격 비교).
+    const atLeast = (pr, ms) => Promise.all([pr, new Promise(r => setTimeout(r, ms))]).then(([v]) => v);
     const nextCand = () => {
       const items = found?.items || [];
       while (i < items.length && same(items[i], cand)) i++;
@@ -1052,11 +1068,12 @@
       q = el.querySelector('#sQ').value.trim();
       if (!q) return el.querySelector('#sQ').focus();
       steps(['쿠팡에서 찾는 중…', '네이버 쇼핑에서 찾는 중…', '같은 상품끼리 가격 비교하는 중…']);
-      const d = await findGulbi(q);
+      const d = await atLeast(findGulbi(q), 3300);
       if (!el.isConnected || view !== 'finding') return;
       found = d?.ok ? d : null; i = 0; asked = 0;
       if (found) return nextCand();
-      note = d?.reason === 'captcha' ? '쇼핑몰이 보안 확인을 요청해서 못 찾았어요(맥의 브라우저에서 직접 풀 수 있어요).'
+      note = busyMsg(d?.reason) ? busyMsg(d.reason) + ' 아래 예시로 걸거나 직접 찾아봐도 돼요.'
+        : d?.reason === 'captcha' ? '쇼핑몰이 보안 확인을 요청해서 못 찾았어요(맥의 브라우저에서 직접 풀 수 있어요).'
         : d?.reason === 'no-bridge' ? '맥 검색 서버가 꺼져 있어서 자동으로 못 찾아요.'
         : '맞는 상품을 못 찾았어요.';
       show('manual');
@@ -1066,7 +1083,7 @@
       const link = safeLink((linkVal.match(/https?:\/\/\S+/) || [''])[0]);
       if (!link) { note = 'https://로 시작하는 상품 링크를 붙여 주세요.'; return show('manual'); }
       steps(['링크를 확인해 볼게요…', '사진·이름·가격을 읽는 중…']);
-      const d = await readLink(link);
+      const d = await atLeast(readLink(link), 2000);
       if (!el.isConnected || view !== 'finding') return;
       if (d?.ok) { cand = { ...d.item, link: d.item.link || link }; fromLink = true; return show('ask'); }
       note = linkErr(d?.reason); draft.link = link; show('manual');
@@ -1105,6 +1122,7 @@
     el.addEventListener('click', e => {
       if (e.target === el || e.target.closest('[data-no]')) return close();
       if (e.target.closest('[data-direct]')) return write();
+      if (e.target.closest('[data-sample]')) { close(); return document.getElementById('sampleGoal')?.click(); }
       if (e.target.closest('[data-tosearch]')) { note = ''; return show('search'); }
       if (e.target.closest('[data-tolink]')) { note = '직접 찾은 상품이 있나요?'; return show('manual'); }
       if (e.target.closest('[data-fetch]')) return checkLink();
@@ -1305,10 +1323,13 @@
     }
     return { ok: false, reason: 'no-bridge' };
   }
-  const linkErr = r => r === 'captcha' ? '이 사이트가 보안 확인을 요청해서 못 읽었어요. 맥의 브라우저에서 직접 풀거나 가격을 직접 적어 주세요.'
+  const busyMsg = r => r === 'paused' ? '지금은 발표 시연 중이에요. 시연이 끝나면 해 보세요!'
+    : r === 'busy' ? '지금 찾는 사람이 많아요. 잠시 뒤에 다시 해 주세요.'
+    : r === 'slow-down' ? '조금 전에 찾았어요. 20초쯤 뒤에 다시 찾아 주세요.' : '';
+  const linkErr = r => busyMsg(r) || (r === 'captcha' ? '이 사이트가 보안 확인을 요청해서 못 읽었어요. 맥의 브라우저에서 직접 풀거나 가격을 직접 적어 주세요.'
     : r === 'naver-page' ? '네이버 상품 페이지는 보안 확인 때문에 읽지 않아요. 쿠팡이나 다른 쇼핑몰 링크를 넣어 주세요.'
     : r === 'no-bridge' ? '맥 검색 서버가 꺼져 있어서 링크를 못 읽어요.'
-    : '이 링크에서 상품을 못 읽었어요. 다른 링크를 넣어 주세요.';
+    : '이 링크에서 상품을 못 읽었어요. 다른 링크를 넣어 주세요.');
 
   // ── 사기 전에 최저가: 쿠팡·네이버 후보를 하나씩 '이 상품이 맞나요?'로 확인 ──
   // 맞다고 한 상품은 굴비에 저장해 두고(goal.lowPick), 아니면 다음 후보, 후보가 없으면 직접 찾은 링크를 넣어요.
@@ -1359,6 +1380,7 @@
         else el.innerHTML = '<span class="spin"></span>쿠팡·네이버에서 지금 가격을 찾는 중…';
         bridgeFetch(`/lowest?q=${encodeURIComponent(g.name)}&p=${g.price}`, 70000).then(d => {
           if (lowest.key !== key) return;
+          if (busyMsg(d?.reason)) { el.textContent = busyMsg(d.reason); lowest.key = ''; return; }
           lowest.data = { coupang: d?.coupang || [], naver: d?.naver || [] }; paintLowest();
         });
         return;
@@ -1858,7 +1880,9 @@
       </div>
       <div class="section-title">${icon('search')}맥 검색 서버</div>
       <div class="card crayon">
-        <p class="bridge-st"><b>${bridge.state === 'on' ? '연결됨' : bridge.state === 'checking' ? '확인 중…' : '꺼져 있음'}</b>${bridge.state === 'on' ? ' · 쿠팡·네이버를 실시간으로 찾아요' : bridge.state === 'off' ? ' · 쿠팡 검색은 맥 서버가 켜져 있어야 돼요' : ''}</p>
+        <p class="bridge-st"><b>${bridge.state === 'on' ? (bridge.host ? '연결됨 · 발표자 화면' : '연결됨') : bridge.state === 'checking' ? '확인 중…' : '꺼져 있음'}</b>${bridge.state === 'on' ? ' · 쿠팡·네이버를 실시간으로 찾아요' : bridge.state === 'off' ? ' · 쿠팡 검색은 맥 서버가 켜져 있어야 돼요' : ''}</p>
+        ${bridge.host ? `<button class="btn ${bridge.paused ? 'ink' : 'crayon'}" id="pauseBtn" style="width:100%;margin-top:8px">${bridge.paused ? '▶ 청중 검색 다시 열기' : '⏸ 시연 중: 청중 새 검색 잠깐 멈추기'}</button>
+        <p class="note">${bridge.paused ? '지금 청중은 이미 찾아 둔 물건만 검색돼요.' : '켜면 청중의 처음 찾는 검색만 잠깐 멈춰요. 발표 화면은 그대로예요.'}</p>` : ''}
         <button class="btn crayon alt" id="bridgeRetry" style="width:100%;margin-top:8px">${icon('restart')}다시 연결</button>
       </div>
       <div class="section-title">${icon('fish')}계정</div>
@@ -1872,6 +1896,11 @@
         root.gulbis = root.gulbis.filter(b => b.id !== root.cur); root.cur = root.gulbis.find(b => b.goal)?.id;
         save(); toast('굴비를 내렸어요'); go(meScreen());
       });
+    });
+    document.getElementById('pauseBtn')?.addEventListener('click', async () => {
+      const d = await bridgeFetch(`/pause?on=${bridge.paused ? 0 : 1}`, 8000);
+      if (!d?.ok) return toast('맥 검색 서버에 연결되지 않았어요');
+      bridge.paused = d.paused; renderEdit(); toast(d.paused ? '청중 새 검색을 잠깐 멈췄어요' : '청중 검색을 다시 열었어요');
     });
     document.getElementById('bridgeRetry').addEventListener('click', () => {
       bridge.state = 'checking'; renderEdit();
