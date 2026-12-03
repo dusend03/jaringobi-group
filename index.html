@@ -210,6 +210,25 @@
   .compare .low-row > span { width:52px; color:var(--mute); flex:none; } .compare .low-row b { font-size:19px; }
   .compare .low-row em { font-style:normal; font-size:14px; margin-left:auto; } .compare .low-row.none { color:var(--mute); font-size:15px; }
   .bridge-st { font-size:18px; margin:0; word-break:keep-all; }
+  /* 이 상품이 맞나요? */
+  .cf-img { aspect-ratio:1; max-height:38dvh; margin:0 auto; display:flex; align-items:center; justify-content:center; background:#fff; border-radius:12px; overflow:hidden; }
+  .cf-img img { width:100%; height:100%; object-fit:contain; }
+  .cf-name { font-size:18px; line-height:1.35; text-align:center; word-break:keep-all; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .cf-price { font-size:24px; font-weight:700; text-align:center; } .cf-price .s-mall { font-size:15px; font-weight:400; }
+  .compare [data-lowest] { margin:6px 0 4px; }
+  .low-item { padding:10px 0; border-bottom:1px dashed #ccc; display:flex; flex-direction:column; gap:6px; }
+  .low-item.ok .low-card { opacity:1; }
+  .low-card { display:flex; gap:10px; align-items:center; }
+  .low-img { flex:none; width:64px; height:64px; background:#fff; border-radius:8px; overflow:hidden; display:flex; }
+  .low-img img { width:100%; height:100%; object-fit:contain; }
+  .low-body { display:flex; flex-direction:column; min-width:0; gap:1px; }
+  .low-src { font-size:14px; color:var(--mute); font-weight:700; }
+  .low-name { font-size:15px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:keep-all; }
+  .low-price b { font-size:19px; } .low-price em { font-style:normal; font-size:14px; margin-left:6px; }
+  .low-q { font-size:17px; font-weight:700; margin:0; }
+  .low-act { display:flex; gap:8px; } .low-act .btn { font-size:17px; padding:8px 6px; text-decoration:none; }
+  .low-form { display:flex; gap:8px; } .low-form .input { flex:1; } .low-form .input input { font-size:16px; padding:8px 0; } .low-form .btn { flex:none; padding:0 14px; font-size:17px; }
+  .low-err { font-size:15px; margin:0; word-break:keep-all; } .low-item .undo { margin:0; align-self:flex-start; font-size:15px; }
   .sample { display:flex; align-items:center; gap:12px; padding:12px 14px; margin:14px 0 4px; }
   .sample img { flex:none; width:76px; height:76px; object-fit:contain; border-radius:8px; background:#fff; }
   .sample .grow { flex:1; min-width:0; line-height:1.25; } .sample .name { font-size:22px; font-weight:700; word-break:keep-all; } .sample .amt { color:var(--mute); font-size:18px; }
@@ -968,7 +987,7 @@
       <form class="s-form" data-sform><div class="input crayon"><input id="sQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="갖고 싶은 물건 검색" maxlength="60" value="${esc(lastFind.q)}"></div>
         <button class="btn ink" type="submit" aria-label="검색">${icon('search')}</button></form>
       <div class="s-res" id="sRes">${resultsHTML()}</div>
-      <div class="s-alt"><button class="undo" data-coupang>쿠팡 링크 붙여넣기</button><button class="undo" data-direct>직접 작성하기</button><button class="undo" data-no>닫기</button></div></div>`;
+      <div class="s-alt"><button class="undo" data-coupang>링크 붙여넣기</button><button class="undo" data-direct>직접 작성하기</button><button class="undo" data-no>닫기</button></div></div>`;
     const paint = () => { const r = el.querySelector('#sRes'); if (r) r.innerHTML = resultsHTML(); };
     const doSearch = async () => {
       const q = el.querySelector('#sQ').value.trim();
@@ -985,12 +1004,20 @@
         : '지금은 검색이 안 돼요. 잠시 뒤 다시 하거나 직접 작성해 주세요.';
       paint();
     };
-    const findView = (err = '', val = draft.link || '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="쿠팡 링크 넣기">
-      <p class="t">쿠팡 링크 넣기</p>
-      <p class="s">쿠팡 앱에서 ‘공유 → 링크 복사’ 한 주소를 붙여 넣어요.</p>
-      <div class="input crayon alt"><input id="cpIn" inputmode="url" enterkeyhint="done" placeholder="https://link.coupang.com/…" value="${esc(val)}"></div>
+    const findView = (err = '', val = draft.link || '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="링크 붙여넣기">
+      <p class="t">링크 붙여넣기</p>
+      <p class="s">쿠팡이나 쇼핑몰 앱에서 ‘공유 → 링크 복사’ 한 주소를 붙여 넣으면 사진·이름·가격을 읽어 와요.</p>
+      <div class="input crayon alt"><input id="cpIn" inputmode="url" enterkeyhint="done" placeholder="https://…" value="${esc(val)}"></div>
       <p class="err ${err ? '' : 'hidden'}" role="alert">${esc(err)}</p>
       <div class="choices"><button class="btn crayon" data-back>뒤로</button><button class="btn ink" data-fetch>${icon('check')}넣기</button></div></div>`;
+    // 검색 결과나 링크에서 읽은 상품: '이 상품이 맞나요?'
+    let cand = null, candFrom = 'search';
+    const confirmView = it => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="이 상품이 맞나요?">
+      <p class="t">이 상품이 맞나요?</p>
+      <div class="cf-img"><img src="${esc(it.image || DEFAULT_PHOTO)}" alt="" referrerpolicy="no-referrer"></div>
+      <p class="cf-name">${esc(it.name)}</p>
+      <p class="cf-price">${it.price ? won(it.price) : '가격은 직접 적어 주세요'}<span class="s-mall"> ${esc(it.mall || '')}</span></p>
+      <div class="choices"><button class="btn crayon alt" data-cfno>${icon('x')}아니에요</button><button class="btn ink" data-cfok>${icon('check')}맞아요</button></div></div>`;
     // 직접 작성하기: 사진 · 이름 · 가격을 한 번에
     const w = { photo: draft.photo, name: draft.name || '', price: draft.price || '' };
     const writeView = (err = '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="직접 작성하기">
@@ -1020,23 +1047,16 @@
     const done = msg => { el.remove(); renderGoal(); toast(msg); };
     const run = async btn => {
       const raw = el.querySelector('#cpIn').value.trim();
-      const link = coupangLink((raw.match(/https:\/\/\S+/) || [''])[0]);
-      if (!link) { el.innerHTML = findView('쿠팡 상품 링크(https://link.coupang.com/…)를 넣어 주세요.', raw); return; }
-      btn.disabled = true; btn.textContent = '불러오는 중…';
-      draft.link = link;
-      let d = null;
-      try { d = await (await fetch(`api/coupang?url=${encodeURIComponent(link)}`)).json(); } catch (err) {}
+      const link = safeLink((raw.match(/https?:\/\/\S+/) || [''])[0]);
+      if (!link) { el.innerHTML = findView('https://로 시작하는 상품 링크를 넣어 주세요.', raw); return; }
+      btn.disabled = true; btn.textContent = '읽는 중…';
+      const d = await readLink(link);
       if (!el.isConnected) return;
-      if (d?.ok && d.price) {
-        if (d.image) draft.photo = d.image;
-        if (d.name) draft.name = d.name.slice(0, 40);
-        draft.price = d.price;
-        return done('쿠팡에서 가져왔어요. 가격을 확인해 주세요');
-      }
-      // 못 읽어 오면 링크는 연결해 두고, 읽어 온 만큼 채운 채로 직접 작성하기로 이어가요.
-      if (d?.ok) { if (d.image) w.photo = d.image; if (d.name) w.name = d.name.slice(0, 40); }
+      if (d?.ok) { cand = { ...d.item, link: d.item.link || link }; candFrom = 'link'; el.innerHTML = confirmView(cand); return; }
+      // 못 읽으면 링크만 연결하고 직접 작성하기로 이어가요.
+      draft.link = link;
       el.innerHTML = writeView(); bindWrite();
-      toast('쿠팡 링크를 연결했어요. 나머지를 적어 주세요');
+      toast(linkErr(d?.reason));
     };
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cpIn') run(el.querySelector('[data-fetch]')); });
     el.addEventListener('click', e => {
@@ -1058,12 +1078,18 @@
         return lastFind.q ? doSearch() : el.querySelector('#sQ').focus();
       }
       const ib = e.target.closest('[data-item]');
-      if (ib) {
-        const it = lastFind.items[Number(ib.dataset.item)];
+      if (ib) { cand = lastFind.items[Number(ib.dataset.item)]; candFrom = 'search'; el.innerHTML = confirmView(cand); return; }
+      if (e.target.closest('[data-cfno]')) {
+        if (candFrom === 'link') { el.innerHTML = findView('', ''); return el.querySelector('#cpIn').focus(); }
+        el.innerHTML = pickView(); return;
+      }
+      if (e.target.closest('[data-cfok]')) {
         // '이름, 색상, 모델' · '본품 + 구성품' 은 앞부분만 이름으로
-        draft.name = it.name.split(/,\s|\s\+\s|\s\/\s/)[0].trim().slice(0, 40);
-        draft.photo = it.image; draft.price = it.price; draft.link = safeLink(it.link);
-        return done(`${SRC[lastFind.src]}에서 가져왔어요. 가격을 확인해 주세요`);
+        const name = cand.name.split(/,\s|\s\+\s|\s\/\s/)[0].trim().slice(0, 40);
+        draft.link = safeLink(cand.link);
+        if (!cand.price) { w.photo = cand.image; w.name = name; el.innerHTML = writeView(); bindWrite(); return el.querySelector('#wPrice').focus(); }
+        draft.name = name; draft.photo = cand.image; draft.price = cand.price;
+        return done('굴비로 가져왔어요. 가격을 확인해 주세요');
       }
       const fb = e.target.closest('[data-fetch]'); if (fb) run(fb);
     });
@@ -1226,40 +1252,112 @@
     const cp = safeLink(state.goal?.link), cpName = /coupang\.com|coupa\.ng/.test(cp) ? '쿠팡에서 보기' : '판매처에서 보기';
     return `<div class="compare crayon alt">
       <p class="c-t">사기 전에 최저가부터</p>
-      <p class="c-s" data-lowest>같은 물건을 더 싸게 사면, 그 차액도 아낀 돈이에요.</p>
+      <div class="c-s" data-lowest>같은 물건을 더 싸게 사면, 그 차액도 아낀 돈이에요.</div>
       <div class="choices"><a class="btn ink" href="${esc(l.naver)}" target="_blank" rel="noopener noreferrer">네이버 최저가</a><a class="btn crayon" href="${esc(l.danawa)}" target="_blank" rel="noopener noreferrer">다나와 비교</a></div>
       ${cp ? `<a class="btn crayon alt" href="${esc(cp)}" target="_blank" rel="noopener noreferrer" style="width:100%;margin-top:8px">${icon('link')}${cpName}</a>` : ''}
       <p class="note">모두 광고·제휴 링크가 아니라 수수료를 받지 않아요. 가격과 배송비는 판매처에서 확인하세요.</p></div>`;
   };
-  // 네이버 쇼핑 오픈 API 키가 있으면(api/price) 지금 최저가와 목표가와의 차이를 보여 줘요. 없으면 링크만.
-  let lowest = { key: '', data: null };
+  // ── 상품 링크 읽기: 맥 검색 서버가 그 페이지를 열어 사진·이름·가격을 가져와요 ──
+  async function readLink(url) {
+    await bridgeReady;
+    if (bridge.url) return bridgeFetch(`/item?url=${encodeURIComponent(url)}`, 60000);
+    if (coupangLink(url)) {
+      try { const d = await (await fetch(`api/coupang?url=${encodeURIComponent(url)}`)).json();
+        if (d?.ok) return { ok: true, item: { name: d.name || '', image: d.image || '', price: d.price || 0, link: url, mall: '쿠팡' } }; } catch (e) {}
+    }
+    return { ok: false, reason: 'no-bridge' };
+  }
+  const linkErr = r => r === 'captcha' ? '이 사이트가 보안 확인을 요청해서 못 읽었어요. 맥의 브라우저에서 직접 풀거나 가격을 직접 적어 주세요.'
+    : r === 'naver-page' ? '네이버 상품 페이지는 보안 확인 때문에 읽지 않아요. 쿠팡이나 다른 쇼핑몰 링크를 넣어 주세요.'
+    : r === 'no-bridge' ? '맥 검색 서버가 꺼져 있어서 링크를 못 읽어요.'
+    : '이 링크에서 상품을 못 읽었어요. 다른 링크를 넣어 주세요.';
+
+  // ── 사기 전에 최저가: 쿠팡·네이버 후보를 하나씩 '이 상품이 맞나요?'로 확인 ──
+  // 맞다고 한 상품은 굴비에 저장해 두고(goal.lowPick), 아니면 다음 후보, 후보가 없으면 직접 찾은 링크를 넣어요.
+  const LOW_SRC = { coupang: '쿠팡', naver: '네이버' };
+  const lowBlank = key => ({ key, data: null, api: null, idx: {}, link: {}, custom: {}, busy: {}, err: {} });
+  let lowest = lowBlank('');
+  function lowRow(src) {
+    const g = state.goal, L = lowest, label = LOW_SRC[src];
+    const gap = it => it.price && g.price - it.price > 0 ? `<em>목표보다 ${won(g.price - it.price)} ↓</em>` : '';
+    const card = (it, ok) => `<div class="low-card"><span class="low-img"><img src="${esc(it.image || DEFAULT_PHOTO)}" alt="" referrerpolicy="no-referrer"></span>
+      <span class="low-body"><span class="low-src">${label}${ok ? ' · 확인함 ✓' : ''}</span><span class="low-name">${esc(it.name)}</span>
+      <span class="low-price"><b>${it.price ? won(it.price) : '가격은 판매처에서 확인'}</b>${gap(it)}</span></span></div>`;
+    const picked = g.lowPick?.[src];
+    if (picked) return `<div class="low-item ok">${card(picked, true)}<div class="low-act"><a class="btn ink" href="${esc(safeLink(picked.link))}" target="_blank" rel="noopener noreferrer">${icon('link')}${label}에서 보기</a><button class="btn crayon alt" data-lowredo="${src}">다시 고르기</button></div></div>`;
+    if (L.link[src]) return `<div class="low-item"><span class="low-src">${label}</span>
+      <p class="low-q">직접 찾은 상품 링크를 붙여 넣어 주세요</p>
+      <div class="low-form"><div class="input crayon"><input data-lowin="${src}" inputmode="url" enterkeyhint="go" placeholder="https://…" value="${esc(L.link[src].val || '')}"></div><button class="btn ink" data-lowgo="${src}" ${L.busy[src] ? 'disabled' : ''}>${L.busy[src] ? '읽는 중…' : '넣기'}</button></div>
+      ${L.err[src] ? `<p class="low-err">${esc(L.err[src])}</p>` : ''}
+      <button class="undo" data-lowback="${src}">후보로 돌아가기</button></div>`;
+    const list = L.custom[src] ? [L.custom[src]] : (L.data?.[src] || []);
+    const it = list[L.idx[src] || 0];
+    if (!it) return `<div class="low-item"><span class="low-src">${label}</span><p class="low-q">맞는 상품을 못 찾았어요.</p><button class="btn crayon" data-lowlink="${src}">${icon('link')}직접 찾아서 링크 넣기</button></div>`;
+    return `<div class="low-item">${card(it)}<p class="low-q">이 상품이 맞나요?</p>
+      <div class="low-act"><button class="btn ink" data-lowok="${src}">${icon('check')}맞아요</button><button class="btn crayon alt" data-lowno="${src}">${icon('x')}아니에요</button></div></div>`;
+  }
+  function paintLowest() {
+    if (!lowest.data) return;
+    document.querySelectorAll('[data-lowest]').forEach(el => {
+      el.innerHTML = `<span class="low-t">지금 최저가 · 맞는 상품인지 확인해 주세요</span>${lowRow('coupang')}${lowRow('naver')}<small>방금 검색한 값이에요 · 배송비·쿠폰 제외</small>`;
+    });
+  }
+  // 맥 서버가 없을 때: 네이버 검색 API(api/price)로 최저가 한 줄
+  function showApiLow(d) {
+    const el = document.querySelector('[data-lowest]'), g = state.goal;
+    if (!d?.ok || !el || !g) return;
+    const gap = g.price - d.price;
+    el.innerHTML = `${esc(d.source)} 최저가 <b>${won(d.price)}</b>${d.mall ? ` · ${esc(d.mall)}` : ''}<br>${gap > 0 ? `목표보다 <b>${won(gap)}</b> 싸요. 이 차액도 묶어둘 수 있어요.` : '목표 가격이 이미 최저가 수준이에요.'}<small>방금 검색한 값이에요 · 배송비·쿠폰 제외</small>`;
+  }
   function fillLowest() {
     const el = document.querySelector('[data-lowest]'), g = state.goal; if (!el || !g?.name) return;
     const key = g.name + '|' + g.price;
-    const show = d => {
-      if (!d?.ok || !el.isConnected) return;
-      const gap = g.price - d.price;
-      el.innerHTML = `${esc(d.source)} 최저가 <b>${won(d.price)}</b>${d.mall ? ` · ${esc(d.mall)}` : ''}<br>${gap > 0 ? `목표보다 <b>${won(gap)}</b> 싸요. 이 차액도 묶어둘 수 있어요.` : '목표 가격이 이미 최저가 수준이에요.'}<small>방금 검색한 값이에요 · 배송비·쿠폰 제외</small>`;
-    };
-    // 맥 검색 서버가 켜져 있으면 쿠팡·네이버를 지금 바로 찾아서 둘 다 보여 줘요.
-    const showBoth = d => {
-      if (!d?.ok || !el.isConnected) return;
-      const row = (label, it) => it ? `<a class="low-row" href="${esc(safeLink(it.link))}" target="_blank" rel="noopener noreferrer"><span>${label}</span><b>${won(it.price)}</b>${g.price - it.price > 0 ? `<em>목표보다 ${won(g.price - it.price)} ↓</em>` : ''}</a>` : `<span class="low-row none"><span>${label}</span>같은 물건을 못 찾았어요</span>`;
-      el.innerHTML = `<span class="low-t">지금 최저가</span>${row('쿠팡', d.coupang)}${row('네이버', d.naver)}<small>방금 검색한 값이에요 · 배송비·쿠폰 제외</small>`;
-    };
-    if (lowest.key === key) return lowest.data?.both ? showBoth(lowest.data) : show(lowest.data);
-    lowest = { key, data: null };
-    if (bridge.url) {
-      el.innerHTML = '쿠팡·네이버에서 지금 가격을 찾는 중…';
-      bridgeFetch(`/lowest?q=${encodeURIComponent(g.name)}&p=${g.price}`, 60000).then(d => {
-        if (lowest.key !== key) return;
-        if (d?.ok) { lowest.data = { ...d, both: true }; return showBoth(lowest.data); }
-        el.textContent = '같은 물건을 더 싸게 사면, 그 차액도 아낀 돈이에요.';
-      });
-      return;
-    }
-    fetch(`api/price?q=${encodeURIComponent(g.name)}&p=${g.price}`).then(r => r.json()).then(d => { if (lowest.key === key) { lowest.data = d; show(d); } }).catch(() => {});
+    if (lowest.key === key) return lowest.data ? paintLowest() : showApiLow(lowest.api);
+    lowest = lowBlank(key);
+    bridgeReady.then(() => {
+      if (lowest.key !== key) return;
+      if (bridge.url) {
+        if (g.lowPick) { lowest.data = { coupang: [], naver: [] }; paintLowest(); }
+        else el.innerHTML = '<span class="spin"></span>쿠팡·네이버에서 지금 가격을 찾는 중…';
+        bridgeFetch(`/lowest?q=${encodeURIComponent(g.name)}&p=${g.price}`, 70000).then(d => {
+          if (lowest.key !== key) return;
+          lowest.data = { coupang: d?.coupang || [], naver: d?.naver || [] }; paintLowest();
+        });
+        return;
+      }
+      if (g.lowPick) { lowest.data = { coupang: [], naver: [] }; return paintLowest(); }
+      fetch(`api/price?q=${encodeURIComponent(g.name)}&p=${g.price}`).then(r => r.json()).then(d => { if (lowest.key === key) { lowest.api = d; showApiLow(d); } }).catch(() => {});
+    });
   }
+  document.addEventListener('input', e => { const s = e.target.dataset?.lowin; if (s && lowest.link[s]) lowest.link[s].val = e.target.value; });
+  document.addEventListener('keydown', e => { const s = e.target.dataset?.lowin; if (s && e.key === 'Enter') document.querySelector(`[data-lowgo="${s}"]`)?.click(); });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-lowok],[data-lowno],[data-lowredo],[data-lowlink],[data-lowback],[data-lowgo]');
+    const g = state.goal, L = lowest;
+    if (!b || !g) return;
+    const d = b.dataset;
+    if (d.lowok) {
+      const src = d.lowok, list = L.custom[src] ? [L.custom[src]] : L.data[src];
+      g.lowPick = { ...(g.lowPick || {}), [src]: list[L.idx[src] || 0] }; save();
+      toast(`${LOW_SRC[src]} 상품을 확인했어요`);
+    } else if (d.lowno) {
+      const src = d.lowno;
+      if (L.custom[src]) { delete L.custom[src]; L.link[src] = { val: '' }; } else L.idx[src] = (L.idx[src] || 0) + 1;
+    } else if (d.lowredo) {
+      const src = d.lowredo; delete g.lowPick[src]; save(); L.idx[src] = 0; delete L.custom[src];
+      if (!(L.data?.[src] || []).length) L.link[src] = { val: '' };
+    } else if (d.lowlink) L.link[d.lowlink] = { val: '' };
+    else if (d.lowback) { delete L.link[d.lowback]; L.idx[d.lowback] = 0; L.err[d.lowback] = ''; }
+    else if (d.lowgo) {
+      const src = d.lowgo, raw = (L.link[src]?.val || '').trim(), url = safeLink((raw.match(/https?:\/\/\S+/) || [''])[0]);
+      if (!url) { L.err[src] = 'https://로 시작하는 상품 링크를 넣어 주세요.'; return paintLowest(); }
+      L.busy[src] = true; L.err[src] = ''; paintLowest();
+      const r = await readLink(url);
+      L.busy[src] = false;
+      if (r?.ok) { L.custom[src] = r.item; delete L.link[src]; } else L.err[src] = linkErr(r?.reason);
+    }
+    paintLowest();
+  });
   const timesFor = amount => { const dg = dailyGoal(); return dg ? Math.ceil(amount / dg) : 0; };
   const timesUnit = () => state.habits.length > 1 ? '일' : '번';
   // called after any saving; shows the finish once when the total crosses the goal, else the daily fanfare check
