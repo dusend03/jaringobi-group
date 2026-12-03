@@ -1011,7 +1011,7 @@
     const same = (a, b) => !!(a && b && a.link === b.link);
     const capOf = name => (String(name).match(/\d+(?:\.\d+)?\s?(GB|TB)/i) || [''])[0].replace(/\s/g, '').toUpperCase();
     // 맥이 쇼핑몰에서 읽어 온 정보 중 고를 때 필요한 것만 칩으로: 용량·색상·조건·리셀·배송·도착·리뷰·판매처 수
-    const COLORS = /(스페이스\s?그레이|스페이스\s?블랙|미드나이트|스타라이트|실버|블랙|화이트|블루|퍼플|핑크|그린|레드|골드|그레이|버건디|오렌지|티타늄|베이지|네이비|민트|옐로우?|라벤더|그라파이트|크림|코랄|틸|\b(?:midnight|starlight|silver|black|white|blue|purple|pink|green|red|gold|gray|grey|orange)\b)/i;
+    const COLORS = /(?<![가-힣])(스페이스\s?그레이|스페이스\s?블랙|미드나이트|스타라이트|실버|블랙|화이트|블루|퍼플|핑크|그린|레드|골드|그레이|버건디|오렌지|티타늄|베이지|네이비|민트|옐로우?|라벤더|그라파이트|크림|코랄|\b(?:midnight|starlight|silver|black|white|blue|purple|pink|green|red|gold|gray|grey|orange)\b)(?![가-힣])/i;
     const specOf = it => {
       const n = String(it.name), info = it.info || {}, out = [];
       const cap = capOf(n); if (cap) out.push(cap);
