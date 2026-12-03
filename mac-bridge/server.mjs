@@ -202,6 +202,26 @@ async function lowest(q, target) {
   return { ok: !!(coupang.length || naver.length), coupang, naver };
 }
 
+// 굴비 찾기: 쿠팡·네이버를 둘 다 찾아서, 같은 물건으로 보이는 것 중 가장 싼 것부터 후보로.
+// 케이스·대여 같은 것은 빼고, 같은 물건 후보 가격의 중간값 절반보다 싼 것(액세서리)도 빼요.
+async function find(q) {
+  const [c, n] = [await search('coupang', q, ''), await search('naver', q, '')];
+  const all = [...(c.ok ? c.items.map(it => ({ ...it, src: 'coupang' })) : []), ...(n.ok ? n.items.map(it => ({ ...it, src: 'naver' })) : [])]
+    .filter(it => !it.ad && !SKIP.test(it.name));
+  const norm = s => String(s).toLowerCase().replace(/\s+/g, '');
+  const toks = q.toLowerCase().split(/[\s,+/()]+/).filter(t => t && !/^(19|20)\d\d$/.test(t));
+  const score = name => { const nn = norm(name); return toks.filter(t => nn.includes(t)).length / (toks.length || 1); };
+  const same = all.filter(it => score(it.name) >= 0.99);
+  const pool = same.length ? same : all.filter(it => score(it.name) >= 0.5);
+  const prices = pool.map(it => it.price).sort((a, b) => a - b), mid = prices[Math.floor(prices.length / 2)] || 0;
+  const good = pool.filter(it => it.price >= mid * 0.5).sort((a, b) => a.price - b.price);
+  const seen = new Set(), items = [];
+  for (const it of [...good, ...all.filter(x => !good.includes(x))]) { const k = it.link.split('?')[0]; if (seen.has(k)) continue; seen.add(k); items.push(it); if (items.length >= 8) break; }
+  const best = src => good.find(it => it.src === src) || null;
+  const reason = !c.ok && !n.ok ? (c.reason === 'captcha' || n.reason === 'captcha' ? 'captcha' : 'empty') : undefined;
+  return { ok: items.length > 0, items, cheapest: { coupang: best('coupang'), naver: best('naver') }, reason };
+}
+
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -217,6 +237,12 @@ const server = http.createServer(async (req, res) => {
       const src = u.searchParams.get('src') === 'naver' ? 'naver' : 'coupang';
       if (!q) return send({ ok: false, reason: 'no-query' });
       return send(await search(src, q, u.searchParams.get('sort') === 'price' ? 'price' : ''));
+    }
+    if (u.pathname === '/find') {
+      if (!q) return send({ ok: false, reason: 'no-query' });
+      const t0 = Date.now(), d = await find(q);
+      log(`굴비 찾기 "${q}" → ${d.ok ? `후보 ${d.items.length}개, 가장 싼 것 ${d.items[0].price}원(${d.items[0].src})` : '실패 ' + d.reason} (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
+      return send(d);
     }
     if (u.pathname === '/item') {
       let link = ''; try { const x = new URL(String(u.searchParams.get('url') || '')); if (/^https?:$/.test(x.protocol)) link = x.href; } catch (e) {}
