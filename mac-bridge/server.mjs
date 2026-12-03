@@ -250,11 +250,14 @@ function sameModel(q) {
     return toks.every(has) && !VARIANT.some(v => !qset.has(v) && words.includes(v));
   };
 }
+// 목록 가격엔 배송비가 빠져 있어요(핫식스 11,210원 + 배송비 10,000원). 상품 페이지처럼 배송비까지 더한 값으로 비교해요.
+const shipFee = it => { const m = String(it.info?.ship || '').replace(/,/g, '').match(/배송비\s*(\d+)/); return m ? +m[1] : 0; };
+const withShip = it => { const f = shipFee(it); return f ? { ...it, price: it.price + f, info: { ...it.info, ship: `배송비 ${f.toLocaleString('ko-KR')}원 포함` } } : it; };
 // 신뢰 우선: 각 쇼핑몰 '랭킹 앞쪽(상위 8개)'에서 같은 모델 중 가장 싼 것. 그다음 나머지 같은 모델, 마지막으로 비슷한 것.
 const TOP = 8;
 function ranked(d, q, src, target = 0) {
   const fits = sameModel(q);
-  const list = (d.ok ? d.items : []).map((it, i) => ({ ...it, src, rank: i + 1 }))
+  const list = (d.ok ? d.items : []).map((it, i) => withShip({ ...it, src, rank: i + 1 }))
     .filter(it => !it.ad && !SKIP.test(it.name) && !SKIP_MALL.test(it.mall || '') && (!target || it.price >= target * 0.5));
   const same = list.filter(it => fits(it.name));
   const prices = same.map(it => it.price).sort((a, b) => a - b), mid = prices[Math.floor(prices.length / 2)] || 0;
