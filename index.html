@@ -1010,20 +1010,8 @@
     let q = draft.name || '', found = null, i = 0, asked = 0, cand = null, fromLink = false, note = '', linkVal = '', stepTimer = 0;
     const same = (a, b) => !!(a && b && a.link === b.link);
     const capOf = name => (String(name).match(/\d+(?:\.\d+)?\s?(GB|TB)/i) || [''])[0].replace(/\s/g, '').toUpperCase();
-    // 맥이 쇼핑몰에서 읽어 온 정보 중 고를 때 필요한 것만 칩으로: 용량·색상·조건·리셀·배송·도착·리뷰·판매처 수
-    const COLORS = /(?<![가-힣])(스페이스\s?그레이|스페이스\s?블랙|미드나이트|스타라이트|실버|블랙|화이트|블루|퍼플|핑크|그린|레드|골드|그레이|버건디|오렌지|티타늄|베이지|네이비|민트|옐로우?|라벤더|그라파이트|크림|코랄|\b(?:midnight|starlight|silver|black|white|blue|purple|pink|green|red|gold|gray|grey|orange)\b)(?![가-힣])/i;
-    const specOf = it => {
-      const n = String(it.name), info = it.info || {}, out = [];
-      const cap = capOf(n); if (cap) out.push(cap);
-      const col = (n.match(COLORS) || [''])[0]; if (col) out.push(col);
-      const cond = (n.match(/자급제|국내\s?정식(?:\s?발매)?|정품/) || [''])[0]; if (cond) out.push(cond.replace(/\s/g, ' '));
-      if (/kream|크림/i.test(it.mall || '')) out.push('리셀 · KREAM 검수');
-      if (info.ship) out.push(info.ship);
-      if (info.arrive) out.push(info.arrive.replace(/\s*도착.*/, ' 도착'));
-      if (info.reviews) out.push(`리뷰 ${info.reviews.toLocaleString('ko-KR')}`);
-      if (info.sellers > 1) out.push(`판매처 ${info.sellers}곳`);
-      return out.slice(0, 7);
-    };
+    // 자린고비는 모으는 앱이라 칩은 '같은 물건인지'만: 가격이 갈리는 용량 하나만 보여요.
+    const specOf = it => { const cap = capOf(it.name); return cap ? [cap] : []; };
     const baseName = n => String(n).split(/,\s|\s\[/)[0].trim();
     const srcName = it => it.src === 'naver' ? '네이버 쇼핑' : it.src === 'coupang' ? '쿠팡' : (it.mall || '판매처');
     const sheet = (label, body) => `<div class="card crayon thick pick-sheet find-sheet" role="dialog" aria-modal="true" aria-label="${label}">${body}</div>`;
