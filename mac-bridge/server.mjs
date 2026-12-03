@@ -169,6 +169,8 @@ async function lowest(q, target) {
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   res.setHeader('Access-Control-Allow-Origin', '*');
+  // https 앱에서 이 맥의 localhost로 바로 부를 때(크롬 사설망 접근 확인)
+  if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Allow-Private-Network', 'true'); res.setHeader('Access-Control-Allow-Headers', '*'); res.statusCode = 204; return res.end(); }
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   const send = (o, code = 200) => { res.statusCode = code; res.end(JSON.stringify(o)); };
