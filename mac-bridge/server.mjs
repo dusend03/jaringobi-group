@@ -198,45 +198,72 @@ async function search(src, q, sort, prio = false) {
   return d;
 }
 
-// 사기 전에 최저가: 같은 물건 중 가장 싼 것. 목표 가격의 절반보다 싼 것(케이스·대여·중고 같은 것)은 빼요.
-const SKIP = /대여|렌탈|중고|리퍼|케이스|파우치|필름만|스킨|보호/;
-async function lowest(q, target, prio = false) {
-  // 같은 물건인지: 숫자가 든 낱말(모델명)은 모두, 나머지 낱말은 60% 이상 이름에 있어야 해요.
-  const norm = s => String(s).toLowerCase().replace(/\s+/g, '');
-  // 연도(2026)·수량(20p, 1개)은 모델명이 아니라서 빼요.
-  const toks = q.toLowerCase().split(/[\s,+/()]+/).filter(t => t && !/^(19|20)\d\d$/.test(t) && !/^\d+(p|개|세트|매|장|팩|입|ml|g|kg|cm|mm)$/.test(t));
-  const fits = name => { const n = norm(name); return toks.filter(t => /\d/.test(t)).every(t => n.includes(t)) && toks.filter(t => n.includes(t)).length >= Math.ceil(toks.length * 0.6); };
-  // 후보 여러 개: 같은 물건으로 보이는 것(싼 순) 먼저, 그다음 나머지. 앱이 '이 상품이 맞나요?'로 하나씩 물어봐요.
-  const pick = d => {
-    const list = (d.ok ? d.items : []).filter(it => !it.ad && !SKIP.test(it.name) && (!target || it.price >= target * 0.5));
-    const good = list.filter(it => fits(it.name)).sort((a, b) => a.price - b.price);
-    return [...good, ...list.filter(it => !good.includes(it))].slice(0, 6);
+// ── 같은 물건 고르기 ──
+// 함정 상품(통신사 약정폰·목업·케이스·중고·대여 등)은 빼고, 한글·영어 모델명을 같이 봐요(프로=pro, 맥스=max …).
+const SKIP = /대여|렌탈|중고|리퍼|케이스|파우치|필름만|스킨|보호|통신사폰|번호이동|기기변경|약정|개통|공시지원|목업|모형|더미|진열|\[\s*(skt|kt|lg\s*u\+?|lgu\+?)\s*\]|sk텔레콤|lg유플러스|유플러스/i;
+const SYN = [['아이폰', 'iphone'], ['에어팟', 'airpods'], ['갤럭시', 'galaxy'], ['아이패드', 'ipad'], ['맥북', 'macbook'], ['애플워치', 'applewatch'],
+  ['프로', 'pro'], ['맥스', 'max'], ['미니', 'mini'], ['플러스', 'plus'], ['울트라', 'ultra'], ['에어', 'air'], ['라이트', 'lite'], ['스위치', 'switch'], ['닌텐도', 'nintendo']];
+const VARIANT = ['pro', 'max', 'mini', 'plus', 'ultra', 'air', 'lite', 'fe', 'se'];
+// 낱말 단위로만 바꿔요: '아이폰18' → 'iphone 18', '프로맥스' → 'pro max'. '스타라이트'처럼 낱말 가운데 든 건 그대로.
+const SYN_SORTED = [...SYN].sort((a, b) => b[0].length - a[0].length);
+function canonWord(w) {
+  // 숫자 덩어리와 글자 덩어리로 나눠서, 글자 덩어리가 모델 낱말로만 이뤄져 있으면 바꿔요.
+  const split = seg => { // '프로맥스' → ['pro','max'], 안 되면 null
+    const out = []; let rest = seg;
+    while (rest) { const hit = SYN_SORTED.find(([k]) => rest.startsWith(k)); if (!hit) return null; out.push(hit[1]); rest = rest.slice(hit[0].length); }
+    return out;
   };
-  // 낮은 가격순 결과는 케이스·액세서리가 앞을 채워서, 정확도순 결과에서 같은 물건 중 가장 싼 걸 골라요.
-  const coupang = pick(await search('coupang', q, '', prio));
-  const naver = pick(await search('naver', q, '', prio));
+  return (w.match(/\d+|[a-z]+|[^\da-z]+/g) || [w]).map(seg => /^[\da-z]/.test(seg) ? seg : (split(seg) || [seg]).join(' ')).join(' ');
+}
+const canon = s => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ')
+  .map(w => canonWord(w)).join(' ').replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z]{3,})/g, '$1 $2');
+const tokensOf = q => canon(q).split(' ').filter(t => t && !/^(19|20)\d\d$/.test(t) && !/^\d+(p|개|세트|매|장|팩|입|ml|g|kg|cm|mm)$/.test(t));
+// 같은 모델: 검색어 낱말이 모두 이름에 있고, 검색어에 없는 등급(pro·max·mini…)이 이름에 붙어 있지 않아야 해요.
+function sameModel(q) {
+  const toks = tokensOf(q), qset = new Set(toks);
+  return name => {
+    const words = canon(name).split(' '), joined = words.join('');
+    const has = t => words.includes(t) || joined.includes(t);
+    return toks.every(has) && !VARIANT.some(v => !qset.has(v) && words.includes(v));
+  };
+}
+// 신뢰 우선: 각 쇼핑몰 '랭킹 앞쪽(상위 8개)'에서 같은 모델 중 가장 싼 것. 그다음 나머지 같은 모델, 마지막으로 비슷한 것.
+const TOP = 8;
+function ranked(d, q, src, target = 0) {
+  const fits = sameModel(q);
+  const list = (d.ok ? d.items : []).map((it, i) => ({ ...it, src, rank: i + 1 }))
+    .filter(it => !it.ad && !SKIP.test(it.name) && (!target || it.price >= target * 0.5));
+  const same = list.filter(it => fits(it.name));
+  const prices = same.map(it => it.price).sort((a, b) => a - b), mid = prices[Math.floor(prices.length / 2)] || 0;
+  const real = same.filter(it => it.price >= mid * 0.5); // 같은 모델인데 너무 싼 건(구성품만 등) 빼요
+  const top = real.filter(it => it.rank <= TOP).sort((a, b) => a.price - b.price);
+  const rest = real.filter(it => it.rank > TOP).sort((a, b) => a.price - b.price);
+  const near = list.filter(it => !real.includes(it));
+  return { best: top[0] || rest[0] || null, order: [...top, ...rest, ...near] };
+}
+
+// 사기 전에 최저가: 쇼핑몰별 후보(신뢰 우선 순서). 앱이 '이 상품이 맞나요?'로 하나씩 물어봐요.
+async function lowest(q, target, prio = false) {
+  const c = ranked(await search('coupang', q, '', prio), q, 'coupang', target);
+  const n = ranked(await search('naver', q, '', prio), q, 'naver', target);
+  const coupang = c.order.slice(0, 6), naver = n.order.slice(0, 6);
   return { ok: !!(coupang.length || naver.length), coupang, naver };
 }
 
-// 굴비 찾기: 쿠팡·네이버를 둘 다 찾아서, 같은 물건으로 보이는 것 중 가장 싼 것부터 후보로.
-// 케이스·대여 같은 것은 빼고, 같은 물건 후보 가격의 중간값 절반보다 싼 것(액세서리)도 빼요.
+// 굴비 찾기: 쿠팡·네이버 각각 '랭킹 앞쪽에서 같은 모델 중 가장 싼 것'을 고르고, 둘 중 싼 쪽부터 보여 줘요.
 async function find(q, prio = false) {
-  const [c, n] = [await search('coupang', q, '', prio), await search('naver', q, '', prio)];
-  const all = [...(c.ok ? c.items.map(it => ({ ...it, src: 'coupang' })) : []), ...(n.ok ? n.items.map(it => ({ ...it, src: 'naver' })) : [])]
-    .filter(it => !it.ad && !SKIP.test(it.name));
-  const norm = s => String(s).toLowerCase().replace(/\s+/g, '');
-  const toks = q.toLowerCase().split(/[\s,+/()]+/).filter(t => t && !/^(19|20)\d\d$/.test(t));
-  const score = name => { const nn = norm(name); return toks.filter(t => nn.includes(t)).length / (toks.length || 1); };
-  const same = all.filter(it => score(it.name) >= 0.99);
-  const pool = same.length ? same : all.filter(it => score(it.name) >= 0.5);
-  const prices = pool.map(it => it.price).sort((a, b) => a - b), mid = prices[Math.floor(prices.length / 2)] || 0;
-  const good = pool.filter(it => it.price >= mid * 0.5).sort((a, b) => a.price - b.price);
+  const [cd, nd] = [await search('coupang', q, '', prio), await search('naver', q, '', prio)];
+  const c = ranked(cd, q, 'coupang'), n = ranked(nd, q, 'naver');
+  const firsts = [c.best, n.best].filter(Boolean).sort((a, b) => a.price - b.price);
   const seen = new Set(), items = [];
-  for (const it of [...good, ...all.filter(x => !good.includes(x))]) { const k = it.link.split('?')[0]; if (seen.has(k)) continue; seen.add(k); items.push(it); if (items.length >= 8) break; }
-  const best = src => good.find(it => it.src === src) || null;
-  const reason = !c.ok && !n.ok ? (c.reason === 'captcha' || n.reason === 'captcha' ? 'captcha' : 'empty') : undefined;
-  return { ok: items.length > 0, items, cheapest: { coupang: best('coupang'), naver: best('naver') }, reason };
+  for (const it of [...firsts, ...[...c.order, ...n.order].sort((a, b) => (sameRankKey(a) - sameRankKey(b)))]) {
+    const k = it.link.split('?')[0]; if (seen.has(k)) continue; seen.add(k); items.push(it); if (items.length >= 8) break;
+  }
+  const reason = !cd.ok && !nd.ok ? (cd.reason === 'captcha' || nd.reason === 'captcha' ? 'captcha' : 'empty') : undefined;
+  return { ok: items.length > 0, items, cheapest: { coupang: c.best, naver: n.best }, reason };
 }
+// 나머지 후보 순서: 랭킹 앞쪽 먼저, 그 안에서 싼 순
+const sameRankKey = it => (it.rank <= TOP ? 0 : 1e12) + it.price;
 
 const lastBy = new Map();
 // 시연 중 잠깐 멈춤: 발표자가 켜면 청중은 '이미 찾아 둔 검색'만 볼 수 있어요.
