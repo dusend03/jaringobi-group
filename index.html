@@ -175,6 +175,41 @@
   .pick-sheet { display:flex; flex-direction:column; gap:10px; text-align:left !important; }
   .pick-sheet .t { font-size:26px; font-weight:700; text-align:center; } .pick-sheet .s { font-size:17px; color:var(--mute); word-break:keep-all; }
   .pick-sheet .btn { width:100%; }
+  /* 굴비 고르기 줄 */
+  .shelf { display:flex; gap:8px; overflow-x:auto; padding:2px 2px 8px; margin:0 -2px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .shelf::-webkit-scrollbar { display:none; }
+  .gb { flex:none; display:flex; align-items:center; gap:6px; height:40px; padding:0 12px 0 5px; border:none; font:inherit; font-size:16px; cursor:pointer; max-width:190px; }
+  .gb img { width:30px; height:30px; object-fit:contain; border-radius:50%; background:#fff; mix-blend-mode:multiply; flex:none; }
+  .gb .gb-n { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; }
+  .gb .gb-p { color:var(--mute); font-size:14px; }
+  .gb.on { background:var(--ink); color:var(--paper); } .gb.on .gb-p { color:#bbb; } .gb.on img { mix-blend-mode:normal; }
+  .gb.add { color:var(--mute); padding:0 12px 0 8px; } .gb.add .ico { width:22px; height:22px; }
+  #app.home:has(.shelf) { --usable:calc(100dvh - 16px - 50px - 62px - 50px - env(safe-area-inset-bottom, 0px)); }
+  /* 굴비 달기: 검색 */
+  .search-sheet { width:min(94vw, 520px); max-height:90dvh; gap:8px; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--soft); border-radius:12px; padding:4px; }
+  .seg button { border:none; background:none; font:inherit; font-size:18px; font-weight:700; padding:8px 4px; border-radius:9px; cursor:pointer; color:var(--mute); }
+  .seg button.on { background:var(--ink); color:var(--paper); }
+  .s-form { display:flex; gap:8px; } .s-form .input { flex:1; } .s-form .input input { font-size:20px; padding:8px 0; }
+  .s-form .btn { flex:none; width:auto !important; padding:0 16px; } .s-form .btn .ico { width:26px; height:26px; }
+  .s-res { overflow:auto; min-height:180px; max-height:54dvh; margin:0 -4px; padding:0 4px; }
+  .s-msg { text-align:center; color:var(--mute); font-size:17px; padding:40px 8px; word-break:keep-all; line-height:1.5; }
+  .s-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; padding:2px 0 6px; }
+  .s-item { display:flex; flex-direction:column; gap:2px; border:2px solid var(--soft); border-radius:12px; background:var(--paper); padding:8px; font:inherit; text-align:left; cursor:pointer; }
+  .s-item:hover, .s-item:focus-visible { border-color:var(--ink); }
+  .s-item .s-img { aspect-ratio:1; display:flex; align-items:center; justify-content:center; background:#fff; border-radius:8px; overflow:hidden; margin-bottom:4px; }
+  .s-item img { width:100%; height:100%; object-fit:contain; }
+  .s-name { font-size:14px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:keep-all; min-height:2.6em; }
+  .s-price { font-size:18px; font-weight:700; } .s-mall { font-size:13px; color:var(--mute); }
+  .s-alt { display:flex; justify-content:center; gap:16px; flex-wrap:wrap; } .s-alt .undo { margin:0; font-size:16px; }
+  .spin { display:inline-block; width:16px; height:16px; margin-right:8px; vertical-align:-2px; border:3px solid var(--soft); border-top-color:var(--ink); border-radius:50%; animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  /* 지금 최저가 (쿠팡·네이버) */
+  .compare .low-t { display:block; font-weight:700; margin-bottom:4px; }
+  .compare .low-row { display:flex; align-items:baseline; gap:8px; padding:4px 0; color:inherit; text-decoration:none; border-bottom:1px dashed #ccc; }
+  .compare .low-row > span { width:52px; color:var(--mute); flex:none; } .compare .low-row b { font-size:19px; }
+  .compare .low-row em { font-style:normal; font-size:14px; margin-left:auto; } .compare .low-row.none { color:var(--mute); font-size:15px; }
+  .bridge-st { font-size:18px; margin:0; word-break:keep-all; }
   .sample { display:flex; align-items:center; gap:12px; padding:12px 14px; margin:14px 0 4px; }
   .sample img { flex:none; width:76px; height:76px; object-fit:contain; border-radius:8px; background:#fff; }
   .sample .grow { flex:1; min-width:0; line-height:1.25; } .sample .name { font-size:22px; font-weight:700; word-break:keep-all; } .sample .amt { color:var(--mute); font-size:18px; }
@@ -322,6 +357,7 @@
     <symbol id="i-check" viewBox="0 0 32 32"><path d="M6 17l6 6L26 8"/></symbol>
     <symbol id="i-x" viewBox="0 0 32 32"><path d="M8 8l16 16M24 8L8 24"/></symbol>
     <symbol id="i-plus" viewBox="0 0 32 32"><path d="M16 6v20M6 16h20"/></symbol>
+    <symbol id="i-search" viewBox="0 0 32 32"><circle cx="14" cy="14" r="8"/><path d="M20 20l7 7"/></symbol>
     <symbol id="i-back" viewBox="0 0 32 32"><path d="M19 7l-9 9 9 9"/></symbol>
     <symbol id="i-bell" viewBox="0 0 32 32"><path d="M9 22V14c0-4 3-7 7-7s7 3 7 7v8l2 2H7z"/><path d="M13 26c1 2 5 2 6 0"/></symbol>
     <symbol id="i-trash" viewBox="0 0 32 32"><path d="M7 9h18M12 9V6h8v3M9 9l1 17h12l1-17"/></symbol>
@@ -352,9 +388,12 @@
   const DEFAULT_PHOTO = 'gulbi.svg';
   const SAMPLE_NAME = '인스탁스 미니13 클레이 화이트 세트', SAMPLE_PRICE = 174800;
   const SAMPLE_PHOTO = 'instax-mini-13.png';
-  const SAMPLE_LINK = 'https://link.coupang.com/a/i53nfLZmyO';
+  // 쿠팡 파트너스(수수료) 링크가 아니라 일반 상품 주소예요.
+  const SAMPLE_LINK = 'https://www.coupang.com/vp/products/9651322477';
   // 쿠팡 링크만 받아요(다른 주소는 버려요).
   const coupangLink = v => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' && /^(link\.coupang\.com|(www\.|m\.)?coupang\.com|coupa\.ng)$/i.test(u.hostname) ? u.href : ''; } catch (e) { return ''; } };
+  // 검색으로 고른 물건의 판매처 주소(https만)
+  const safeLink = v => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; } };
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ── 줄에 매달린 굴비: 못에 줄 한 가닥으로 걸려 있고, 잡아서 흔들 수 있어요 ──
@@ -479,21 +518,57 @@
   }
 
   // ── state ──
-  let state = load();
-  function blank() { return { goal:null, habits:[], logs:{}, notify:{ on:false, time:'21:00' } }; }
+  // 저장 구조(v2): 내 굴비 여러 개(gulbis)와 그룹 굴비 여러 개(groups).
+  // 굴비마다 아낄 소비·기록·묶은 돈을 따로 가져서, 아낀 돈은 지금 보고 있는 굴비에만 쌓여요.
+  // 화면 코드는 그대로 state.goal, state.logs처럼 쓰고, state가 지금 보고 있는 굴비(내 굴비 탭 또는 그룹 굴비 탭)로 이어 줘요.
+  const PER = ['goal', 'habits', 'logs', 'extras', 'locks', 'goalDone', 'fanfare'];
+  const box = () => ({ id: uid(), habits: [], logs: {}, extras: [], locks: [] });
+  const blankRoot = () => ({ v: 2, gulbis: [], groups: [], notify: { on: false, time: '21:00' } });
+  function migrate(s) {
+    if (!s || typeof s !== 'object') return blankRoot();
+    if (s.v === 2) return s;
+    const r = blankRoot();
+    ['user', 'sound', 'notify'].forEach(k => { if (s[k] !== undefined) r[k] = s[k]; });
+    if (s.goal || (s.habits || []).length) { const b = box(); PER.forEach(k => { if (s[k] !== undefined) b[k] = s[k]; }); r.gulbis.push(b); r.cur = b.id; }
+    if (s.group) { const b = box(); b.group = s.group; r.groups.push(b); r.curGroup = b.id; }
+    return r;
+  }
+  let root = load(), mode = 'me';
+  function meBox() {
+    let b = root.gulbis.find(x => x.id === root.cur) || root.gulbis[0];
+    if (!b) { b = box(); root.gulbis.push(b); }
+    root.cur = b.id; return b;
+  }
+  function groupBox() { const b = root.groups.find(x => x.id === root.curGroup) || root.groups[0]; if (b) root.curGroup = b.id; return b; }
+  const ctx = () => mode === 'group' ? (groupBox() || box()) : meBox();
+  const state = new Proxy({}, {
+    get: (_, k) => k === 'group' ? groupBox()?.group : PER.includes(k) ? ctx()[k] : root[k],
+    set: (_, k, v) => {
+      if (k === 'group') { const b = groupBox(); if (b) b.group = v; else { const n = box(); n.group = v; root.groups.push(n); root.curGroup = n.id; } }
+      else if (PER.includes(k)) ctx()[k] = v;
+      else root[k] = v;
+      return true;
+    },
+    deleteProperty: (_, k) => {
+      if (k === 'group') { const b = groupBox(); root.groups = root.groups.filter(x => x !== b); root.curGroup = root.groups[0]?.id; }
+      else if (PER.includes(k)) delete ctx()[k];
+      else delete root[k];
+      return true;
+    },
+  });
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; } catch (e) {}
-    return blank();
+    try { return migrate(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return blankRoot(); }
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    try { localStorage.setItem(KEY, JSON.stringify(root)); return true; }
     catch (e) { toast('저장 공간이 부족해요. 더 작은 사진을 써 주세요.'); return false; }
   }
   // logs[date][habitId] = { s: true|false, a: amount-at-the-time }
   // extras = one-off savings typed on the home screen: { id, date, name, amount }
-  const total = () => Object.values(state.logs).reduce((sum, day) =>
+  const sumOf = b => Object.values(b.logs || {}).reduce((sum, day) =>
     sum + Object.values(day).reduce((s, l) => s + (l.s ? l.a : 0), 0), 0)
-    + (state.extras || []).reduce((s, x) => s + x.amount, 0);
+    + (b.extras || []).reduce((s, x) => s + x.amount, 0);
+  const total = () => sumOf(ctx());
 
   // 진짜로 묶은 돈: 사용자가 은행 앱에서 직접 옮긴 뒤 '옮겼어요'로 적은 금액. 앱은 돈을 받거나 보관하지 않아요.
   const locked = () => (state.locks || []).reduce((s, x) => s + x.amount, 0);
@@ -504,12 +579,8 @@
     + (state.extras || []).filter(x => x.date === d).reduce((s, x) => s + x.amount, 0);
   // daily goal = what all habits save together in one day
   const dailyGoal = () => state.habits.reduce((s, h) => s + h.amount, 0);
-  // my savings since the group started count toward the group goal
-  const myGroupSaved = () => {
-    const from = state.group?.createdAt || '0000';
-    return Object.entries(state.logs).reduce((s, [d, day]) => d < from ? s : s + Object.values(day).reduce((a, l) => a + (l.s ? l.a : 0), 0), 0)
-      + (state.extras || []).filter(x => x.date >= from).reduce((s, x) => s + x.amount, 0);
-  };
+  // 그룹에서 '나'의 몫: 이 그룹 화면에서 아낀 돈만 (내 굴비와 따로 모여요)
+  const myGroupSaved = () => total();
 
   // "커피 안 사기" → "오늘 커피값 아꼈어?"
   // amount를 주면 '오늘 커피값 3,000원 아꼈어?'처럼 금액까지 한 줄로
@@ -522,13 +593,62 @@
     return `오늘 ‘${n}’ 지켰어?${amount ? ` (${won(amount)})` : ''}`;
   }
 
+  // ── 맥 검색 서버(mac-bridge) ──
+  // 집 맥에서 켠 검색 서버(쿠팡·네이버 실시간 검색)의 주소를 gist에서 읽어 와요.
+  // 그래서 발표장 컴퓨터에서도 앱 주소만 열면 맥으로 연결돼요. ?bridge=주소 로 열면 그 주소를 먼저 써요.
+  const BRIDGE_GIST = 'https://gist.githubusercontent.com/snowingjerry1-droid/4b2d1dfcbb5444b0302b30a9bedee2ea/raw/bridge.json';
+  const BRIDGE_KEY = 'jaringobi.bridge';
+  const bridge = { url: '', state: 'checking' }; // checking | on | off
+  async function bridgeFetch(path, ms = 45000) {
+    const c = new AbortController(), tm = setTimeout(() => c.abort(), ms);
+    try { return await (await fetch(bridge.url + path, { signal: c.signal })).json(); }
+    catch (e) { return { ok: false, reason: 'fail' }; }
+    finally { clearTimeout(tm); }
+  }
+  async function findBridge() {
+    const q = new URLSearchParams(location.search).get('bridge');
+    if (q !== null) {
+      try { /^https?:\/\//.test(q) ? localStorage.setItem(BRIDGE_KEY, q) : localStorage.removeItem(BRIDGE_KEY); } catch (e) {}
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
+    const tries = [];
+    try { const s = localStorage.getItem(BRIDGE_KEY); if (s) tries.push(s); } catch (e) {}
+    try { const g = await (await fetch(`${BRIDGE_GIST}?t=${Date.now()}`, { cache: 'no-store' })).json(); if (g?.url) tries.push(g.url); } catch (e) {}
+    for (const u of tries) {
+      bridge.url = String(u).replace(/\/+$/, '');
+      if ((await bridgeFetch('/health', 6000))?.ok) { bridge.state = 'on'; return; }
+    }
+    bridge.url = ''; bridge.state = 'off';
+  }
+  let bridgeReady = findBridge();
+  // 상품 검색: 맥 서버가 있으면 쿠팡·네이버 모두, 없으면 네이버만(Vercel의 네이버 검색 API, 키가 있을 때)
+  async function findItems(src, q) {
+    await bridgeReady;
+    if (bridge.url) return bridgeFetch(`/search?src=${src}&q=${encodeURIComponent(q)}`, 70000);
+    if (src === 'naver') { try { return await (await fetch(`api/search?q=${encodeURIComponent(q)}`)).json(); } catch (e) { return { ok: false, reason: 'fail' }; } }
+    return { ok: false, reason: 'no-bridge' };
+  }
+
   // ── routing ──
   // state.user = { email } after the start-screen login, or { guest:true }; presentation only, nothing is verified
-  const startScreen = () => !state.user ? 'login' : state.goal ? 'home' : state.group ? 'group' : 'goal';
+  // 내 굴비 탭: 지금 굴비가 비어 있으면 걸려 있는 다른 굴비로. 아무것도 없으면 굴비 달기.
+  function meScreen() {
+    const b = root.gulbis.find(x => x.id === root.cur && x.goal) || root.gulbis.find(x => x.goal);
+    root.gulbis = root.gulbis.filter(x => x.goal || x === b);
+    if (b) { root.cur = b.id; return 'home'; }
+    return 'goal';
+  }
+  const startScreen = () => !state.user ? 'login' : root.gulbis.some(b => b.goal) ? meScreen() : root.groups.length ? 'group' : 'goal';
   let screen = startScreen();
+  if (screen === 'group') mode = 'group';
+  let groupNew = false;
   let extraOpen = false, extraDraft = { name: '', amount: 0 };
   let draft = null;
-  function go(s) { screen = s; draft = null; render(); window.scrollTo(0, 0); }
+  function go(s) {
+    if (s === 'group' || s === 'groupEdit') mode = 'group'; else if (s !== 'habit') mode = 'me';
+    if (s !== 'groupEdit') groupNew = false;
+    screen = s; draft = null; render(); window.scrollTo(0, 0);
+  }
 
   function render() {
     $app.classList.toggle('home', screen === 'home');
@@ -539,6 +659,21 @@
     else if (screen === 'login') renderLogin();
     else if (screen === 'group') renderGroup();
     else if (screen === 'groupEdit') renderGroupEdit();
+  }
+
+  // ── 굴비 고르기 줄: 굴비가 여러 개면 위에서 골라요. '+'로 새 굴비(또는 새 그룹). ──
+  function shelf(kind) {
+    const me = kind === 'me', list = me ? root.gulbis.filter(b => b.goal) : root.groups.filter(b => b.group);
+    const curId = me ? root.cur : root.curGroup;
+    const chip = b => {
+      const g = me ? b.goal : b.group;
+      const sum = sumOf(b) + (me ? 0 : (g.members || []).reduce((s, m) => s + m.saved, 0));
+      const p = g.price ? Math.min(100, Math.floor(sum / g.price * 100)) : 0;
+      return `<button class="gb crayon${b.id === curId ? ' on' : ''}" data-pickbox="${kind}:${b.id}" aria-pressed="${b.id === curId}">
+        <img src="${esc(g.photo || DEFAULT_PHOTO)}" alt=""><span class="gb-n">${esc(g.name || (me ? '내 굴비' : '우리 그룹'))}</span><span class="gb-p">${p}%</span></button>`;
+    };
+    return `<div class="shelf" aria-label="${me ? '내 굴비 목록' : '그룹 목록'}">${list.map(chip).join('')}
+      <button class="gb add crayon alt" data-newbox="${kind}">${icon('plus')}<span class="gb-n">${me ? '굴비 추가' : '그룹 추가'}</span></button></div>`;
   }
 
   // ── home ──
@@ -552,6 +687,7 @@
         <div class="logo">${icon('fish')}자린고비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="edit">${icon('pencil')}수정</button></div>
       </div>
+      ${shelf('me')}
       <div class="hero">${hangHTML(g.photo, g.name || '목표 물건 사진', { drop: justHung })}</div>
       <div class="status">
         ${g.name ? `<p class="goal-name">${esc(g.name)}</p>` : ''}
@@ -771,19 +907,20 @@
   function renderGoal() {
     draft = draft || { photo: state.goal?.photo || '', price: state.goal?.price || '', name: state.goal?.name || '', link: state.goal?.link || '' };
     const first = !state.goal, filled = !!draft.price;
+    const others = root.gulbis.some(b => b.goal && b.id !== root.cur);
     $app.innerHTML = `
       <div class="bar">
-        ${first ? `<div class="logo">${icon('fish')}자린고비</div>` : `<button class="iconbtn" data-go="home">${icon('back')}뒤로</button>`}
+        ${!first ? `<button class="iconbtn" data-go="home">${icon('back')}뒤로</button>` : others ? `<button class="iconbtn" data-cancelnew>${icon('back')}취소</button>` : `<div class="logo">${icon('fish')}자린고비</div>`}
         <button class="iconbtn" data-restart>${icon('restart')}처음으로</button>
       </div>
       <div class="goal-screen${first ? ' with-tabs' : ''}">
-        <h2 class="screen-title">${first ? '굴비 달기' : '굴비 바꾸기'}</h2>
-        <button type="button" class="hang-pick crayon thick" id="hangPick" aria-label="굴비 달기: 쿠팡 링크 또는 직접 작성하기">
+        <h2 class="screen-title">${!first ? '굴비 바꾸기' : others ? '새 굴비 달기' : '굴비 달기'}</h2>
+        <button type="button" class="hang-pick crayon thick" id="hangPick" aria-label="굴비 달기: 검색하거나 직접 작성하기">
           ${draft.photo ? `<img src="${esc(draft.photo)}" alt="선택한 사진">`
-            : `${icon('fish')}<span class="up-t">굴비 달기</span><span class="up-s">쿠팡 링크 또는 직접 작성하기</span>`}
+            : `${icon('search')}<span class="up-t">굴비 달기</span><span class="up-s">쿠팡·네이버에서 찾거나 직접 작성하기</span>`}
         </button>
         <div class="pick-info">${filled
-          ? `<p class="pi-name">${esc(draft.name || '이름 없는 굴비')}</p><p class="pi-price">${won(draft.price)}${draft.link ? ` · ${icon('link')}쿠팡 연결됨` : ''}</p><p class="note">누르면 다시 고칠 수 있어요.</p>`
+          ? `<p class="pi-name">${esc(draft.name || '이름 없는 굴비')}</p><p class="pi-price">${won(draft.price)}${draft.link ? ` · ${icon('link')}${/coupang/.test(draft.link) ? '쿠팡' : '판매처'} 연결됨` : ''}</p><p class="note">누르면 다시 고칠 수 있어요.</p>`
           : `<p class="err hidden" id="priceErr" role="alert">먼저 굴비를 달아 주세요.</p>`}</div>
         <div class="save-row">
           <button class="btn ink" id="saveGoal">${icon('check')}${first ? '굴비 걸기' : '저장하고 걸기'}</button>
@@ -794,14 +931,14 @@
     `;
     document.getElementById('sampleGoal').addEventListener('click', () => {
       if (first) return loadSample();
-      askConfirm('예시로 새로 시작할까요?', '지금까지의 내 굴비 기록은 지워져요.', '새로 시작', loadSample);
+      askConfirm('이 굴비를 예시로 바꿀까요?', '이 굴비에 모은 기록은 지워져요. 다른 굴비는 그대로예요.', '바꾸기', loadSample);
     });
     document.getElementById('hangPick').addEventListener('click', openHangPick);
     document.getElementById('saveGoal').addEventListener('click', () => {
       if (!draft.price) return openHangPick();
       const prev = state.goal;
       const name = (draft.name || '').trim() || undefined;
-      state.goal = { photo: draft.photo || DEFAULT_PHOTO, price: draft.price, name, link: coupangLink(draft.link) || undefined };
+      state.goal = { photo: draft.photo || DEFAULT_PHOTO, price: draft.price, name, link: safeLink(draft.link) || undefined };
       const prevDone = state.goalDone;
       // a new photo or price is a new goal: it drops in on home and gets its own "진짜 살 거야?"
       if (!prev || prev.photo !== state.goal.photo || prev.price !== state.goal.price) { delete state.goalDone; justHung = true; }
@@ -810,15 +947,44 @@
     });
   }
 
-  // 굴비 달기: 쿠팡 링크 넣기 / 직접 작성하기(사진·이름·가격) 중 고르기
+  // 굴비 달기: 쿠팡·네이버에서 검색해서 고르기 (사진·이름·가격·링크를 한 번에) / 쿠팡 링크 붙여넣기 / 직접 작성하기
+  let lastFind = { src: 'coupang', q: '', items: null };
   function openHangPick() {
     const el = document.createElement('div');
     el.className = 'fanfare';
-    const pickView = () => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="굴비 달기">
+    let busy = false, msg = '';
+    const SRC = { coupang: '쿠팡', naver: '네이버 쇼핑' };
+    const resultsHTML = () => {
+      if (busy) return `<p class="s-msg"><span class="spin"></span>${SRC[lastFind.src]}에서 찾는 중…</p>`;
+      if (msg) return `<p class="s-msg">${esc(msg)}</p>`;
+      if (!lastFind.items) return `<p class="s-msg">갖고 싶은 물건을 검색하면<br>사진·이름·가격을 한 번에 가져와요.</p>`;
+      return `<div class="s-grid">${lastFind.items.map((it, i) => `<button class="s-item" data-item="${i}">
+        <span class="s-img"><img src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+        <span class="s-name">${esc(it.name)}</span><span class="s-price">${won(it.price)}</span><span class="s-mall">${esc(it.mall || '')}</span></button>`).join('')}</div>`;
+    };
+    const pickView = () => `<div class="card crayon thick pick-sheet search-sheet" role="dialog" aria-modal="true" aria-label="굴비 달기">
       <p class="t">굴비 달기</p>
-      <button class="btn ink" data-coupang>${icon('link')}쿠팡 링크 넣기</button>
-      <button class="btn crayon" data-direct>${icon('pencil')}직접 작성하기</button>
-      <button class="undo" data-no style="margin:6px auto 0">닫기</button></div>`;
+      <div class="seg">${Object.entries(SRC).map(([k, v]) => `<button class="${lastFind.src === k ? 'on' : ''}" data-src="${k}" aria-pressed="${lastFind.src === k}">${v}</button>`).join('')}</div>
+      <form class="s-form" data-sform><div class="input crayon"><input id="sQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="갖고 싶은 물건 검색" maxlength="60" value="${esc(lastFind.q)}"></div>
+        <button class="btn ink" type="submit" aria-label="검색">${icon('search')}</button></form>
+      <div class="s-res" id="sRes">${resultsHTML()}</div>
+      <div class="s-alt"><button class="undo" data-coupang>쿠팡 링크 붙여넣기</button><button class="undo" data-direct>직접 작성하기</button><button class="undo" data-no>닫기</button></div></div>`;
+    const paint = () => { const r = el.querySelector('#sRes'); if (r) r.innerHTML = resultsHTML(); };
+    const doSearch = async () => {
+      const q = el.querySelector('#sQ').value.trim();
+      if (!q) return el.querySelector('#sQ').focus();
+      el.querySelector('#sQ').blur();
+      lastFind.q = q; lastFind.items = null; busy = true; msg = ''; paint();
+      const src = lastFind.src, d = await findItems(src, q);
+      if (!el.isConnected || src !== lastFind.src || q !== lastFind.q) return;
+      busy = false;
+      const items = (d?.ok ? d.items : []).filter(it => !it.ad && it.price && it.image).slice(0, 20);
+      if (items.length) lastFind.items = items;
+      else msg = d?.reason === 'no-bridge' ? '쿠팡 검색은 맥 검색 서버가 켜져 있을 때 돼요. 네이버 쇼핑으로 찾거나 직접 작성해 주세요.'
+        : d?.reason === 'empty' ? '찾는 물건이 없어요. 다른 이름으로 검색해 보세요.'
+        : '지금은 검색이 안 돼요. 잠시 뒤 다시 하거나 직접 작성해 주세요.';
+      paint();
+    };
     const findView = (err = '', val = draft.link || '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="쿠팡 링크 넣기">
       <p class="t">쿠팡 링크 넣기</p>
       <p class="s">쿠팡 앱에서 ‘공유 → 링크 복사’ 한 주소를 붙여 넣어요.</p>
@@ -849,7 +1015,8 @@
     };
     el.innerHTML = draft.price ? writeView() : pickView();
     document.body.appendChild(el);
-    if (draft.price) bindWrite();
+    if (draft.price) bindWrite(); else if (!lastFind.items) el.querySelector('#sQ').focus();
+    el.addEventListener('submit', e => { if (e.target.closest('[data-sform]')) { e.preventDefault(); doSearch(); } });
     const done = msg => { el.remove(); renderGoal(); toast(msg); };
     const run = async btn => {
       const raw = el.querySelector('#cpIn').value.trim();
@@ -882,19 +1049,33 @@
       }
       if (e.target.closest('[data-coupang]')) { el.innerHTML = findView(); return el.querySelector('#cpIn').focus(); }
       if (e.target.closest('[data-back]')) { el.innerHTML = pickView(); return; }
+      const sb = e.target.closest('[data-src]');
+      if (sb) {
+        lastFind.q = el.querySelector('#sQ').value.trim();
+        if (lastFind.src === sb.dataset.src) return;
+        lastFind.src = sb.dataset.src; lastFind.items = null; msg = ''; busy = false;
+        el.innerHTML = pickView();
+        return lastFind.q ? doSearch() : el.querySelector('#sQ').focus();
+      }
+      const ib = e.target.closest('[data-item]');
+      if (ib) {
+        const it = lastFind.items[Number(ib.dataset.item)];
+        // '이름, 색상, 모델' · '본품 + 구성품' 은 앞부분만 이름으로
+        draft.name = it.name.split(/,\s|\s\+\s|\s\/\s/)[0].trim().slice(0, 40);
+        draft.photo = it.image; draft.price = it.price; draft.link = safeLink(it.link);
+        return done(`${SRC[lastFind.src]}에서 가져왔어요. 가격을 확인해 주세요`);
+      }
       const fb = e.target.closest('[data-fetch]'); if (fb) run(fb);
     });
   }
 
-  // example goal: AirPods Max 2 (same as the slides) and a coffee habit, starting from 0원
+  // example goal: 인스탁스 미니13 and a coffee habit, starting from 0원
+  // 예시: 지금 보고 있는 굴비 칸에만 채워요. 다른 굴비와 그룹은 그대로예요.
   function loadSample() {
-    const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-    const logs = {};
-    state = {
-      goal: { photo: SAMPLE_PHOTO, price: SAMPLE_PRICE, name: SAMPLE_NAME, link: SAMPLE_LINK },
-      habits: [ { id: 'coffee', name: '커피 안 사기', amount: 3000 } ],
-      logs, extras: [], notify: state.notify, user: state.user, sound: state.sound, group: state.group,
-    };
+    const b = meBox();
+    PER.forEach(k => delete b[k]);
+    Object.assign(b, { goal: { photo: SAMPLE_PHOTO, price: SAMPLE_PRICE, name: SAMPLE_NAME, link: SAMPLE_LINK },
+      habits: [{ id: 'coffee', name: '커피 안 사기', amount: 3000 }], logs: {}, extras: [], locks: [] });
     justHung = true;
     save(); toast('예시를 걸었어요'); go('home');
   }
@@ -927,10 +1108,10 @@
     draft = draft || { name: h?.name || '', amount: h?.amount || '' };
     $app.innerHTML = `
       <div class="bar">
-        <button class="iconbtn" data-go="${state.habits.length ? 'edit' : 'home'}">${icon('back')}뒤로</button>
+        <button class="iconbtn" data-go="${mode === 'group' ? (state.habits.length ? 'groupEdit' : 'group') : state.habits.length ? 'edit' : 'home'}">${icon('back')}뒤로</button>
       </div>
       <h2 class="screen-title">아낄 소비 정하기</h2>
-      <p class="lead">아낄 행동과 한 번에 아끼는 금액만 적어 주세요.</p>
+      <p class="lead">${mode === 'group' ? `‘${esc(state.group?.name || '그룹')}’ 그룹을 위해` : `‘${esc(state.goal?.name || '내 굴비')}’를 위해`} 아낄 행동과 한 번에 아끼는 금액만 적어 주세요.</p>
       <div class="field">
         <label for="nameIn">아낄 행동</label>
         <div class="input crayon"><input id="nameIn" placeholder="커피 안 사기" value="${esc(draft.name)}" maxlength="20"></div>
@@ -959,13 +1140,13 @@
       if (h) { h.name = name; h.amount = draft.amount; }
       else state.habits.push({ id: uid(), name, amount: draft.amount });
       save(); editingHabit = null; toast('저장했어요');
-      go(h ? 'edit' : 'home');
+      go(mode === 'group' ? (h ? 'groupEdit' : 'group') : (h ? 'edit' : 'home'));
     });
     document.getElementById('delHabit')?.addEventListener('click', e => {
       const b = e.currentTarget;
       if (!b.dataset.sure) { b.dataset.sure = '1'; b.innerHTML = `${icon('trash')}한 번 더 누르면 지워져요`; toast('이미 모은 금액은 그대로 남아요'); return; }
       state.habits = state.habits.filter(x => x.id !== h.id);
-      save(); editingHabit = null; go('edit');
+      save(); editingHabit = null; go(mode === 'group' ? 'groupEdit' : 'edit');
     });
   }
 
@@ -1042,14 +1223,13 @@
   };
   const buyButton = () => {
     const l = compareLinks(); if (!l) return '';
-    const cp = coupangLink(state.goal?.link);
+    const cp = safeLink(state.goal?.link), cpName = /coupang\.com|coupa\.ng/.test(cp) ? '쿠팡에서 보기' : '판매처에서 보기';
     return `<div class="compare crayon alt">
       <p class="c-t">사기 전에 최저가부터</p>
       <p class="c-s" data-lowest>같은 물건을 더 싸게 사면, 그 차액도 아낀 돈이에요.</p>
       <div class="choices"><a class="btn ink" href="${esc(l.naver)}" target="_blank" rel="noopener noreferrer">네이버 최저가</a><a class="btn crayon" href="${esc(l.danawa)}" target="_blank" rel="noopener noreferrer">다나와 비교</a></div>
-      ${cp ? `<a class="btn crayon alt" href="${esc(cp)}" target="_blank" rel="noopener noreferrer sponsored" style="width:100%;margin-top:8px">${icon('link')}쿠팡에서 보기</a>
-      <p class="note">쿠팡 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있어요. 네이버·다나와 링크는 수수료가 없어요.</p>`
-      : '<p class="note">광고·제휴 링크가 아니라 수수료를 받지 않아요. 가격과 배송비는 판매처에서 확인하세요.</p>'}</div>`;
+      ${cp ? `<a class="btn crayon alt" href="${esc(cp)}" target="_blank" rel="noopener noreferrer" style="width:100%;margin-top:8px">${icon('link')}${cpName}</a>` : ''}
+      <p class="note">모두 광고·제휴 링크가 아니라 수수료를 받지 않아요. 가격과 배송비는 판매처에서 확인하세요.</p></div>`;
   };
   // 네이버 쇼핑 오픈 API 키가 있으면(api/price) 지금 최저가와 목표가와의 차이를 보여 줘요. 없으면 링크만.
   let lowest = { key: '', data: null };
@@ -1061,8 +1241,23 @@
       const gap = g.price - d.price;
       el.innerHTML = `${esc(d.source)} 최저가 <b>${won(d.price)}</b>${d.mall ? ` · ${esc(d.mall)}` : ''}<br>${gap > 0 ? `목표보다 <b>${won(gap)}</b> 싸요. 이 차액도 묶어둘 수 있어요.` : '목표 가격이 이미 최저가 수준이에요.'}<small>방금 검색한 값이에요 · 배송비·쿠폰 제외</small>`;
     };
-    if (lowest.key === key) return show(lowest.data);
+    // 맥 검색 서버가 켜져 있으면 쿠팡·네이버를 지금 바로 찾아서 둘 다 보여 줘요.
+    const showBoth = d => {
+      if (!d?.ok || !el.isConnected) return;
+      const row = (label, it) => it ? `<a class="low-row" href="${esc(safeLink(it.link))}" target="_blank" rel="noopener noreferrer"><span>${label}</span><b>${won(it.price)}</b>${g.price - it.price > 0 ? `<em>목표보다 ${won(g.price - it.price)} ↓</em>` : ''}</a>` : `<span class="low-row none"><span>${label}</span>같은 물건을 못 찾았어요</span>`;
+      el.innerHTML = `<span class="low-t">지금 최저가</span>${row('쿠팡', d.coupang)}${row('네이버', d.naver)}<small>방금 검색한 값이에요 · 배송비·쿠폰 제외</small>`;
+    };
+    if (lowest.key === key) return lowest.data?.both ? showBoth(lowest.data) : show(lowest.data);
     lowest = { key, data: null };
+    if (bridge.url) {
+      el.innerHTML = '쿠팡·네이버에서 지금 가격을 찾는 중…';
+      bridgeFetch(`/lowest?q=${encodeURIComponent(g.name)}&p=${g.price}`, 60000).then(d => {
+        if (lowest.key !== key) return;
+        if (d?.ok) { lowest.data = { ...d, both: true }; return showBoth(lowest.data); }
+        el.textContent = '같은 물건을 더 싸게 사면, 그 차액도 아낀 돈이에요.';
+      });
+      return;
+    }
     fetch(`api/price?q=${encodeURIComponent(g.name)}&p=${g.price}`).then(r => r.json()).then(d => { if (lowest.key === key) { lowest.data = d; show(d); } }).catch(() => {});
   }
   const timesFor = amount => { const dg = dailyGoal(); return dg ? Math.ceil(amount / dg) : 0; };
@@ -1193,6 +1388,9 @@
   // ── group: shared goal with friends (presentation demo; friends are simulated on this device) ──
   const initial = n => [...n.trim()][0] || '?';
   function sampleGroup() {
+    const b = box();
+    b.habits = [{ id: 'g-snack', name: '야식 안 먹기', amount: 6000 }];
+    root.groups.push(b); root.curGroup = b.id;
     state.group = {
       name: '제주도 같이 가자', price: 600000, photo: DEFAULT_PHOTO, createdAt: today(), due: dayPlus(45),
       members: [
@@ -1341,6 +1539,7 @@
         <div class="logo">${icon('group')}그룹 굴비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="groupEdit">${icon('pencil')}수정</button></div>
       </div>
+      ${shelf('group')}
       <div class="hero">${hangHTML(g.photo, g.name)}</div>
       <div class="status">
         <p class="goal-name">${esc(g.name)}${g.due ? ` <span class="dday">(${ddayOf(g.due)})</span>` : ''}</p>
@@ -1361,7 +1560,7 @@
         ${rows}
         <button class="member invite crayon" id="inviteBtn">${icon('plus')}<span>친구 초대</span></button>
       </div>
-      <p class="note" style="text-align:center">내가 ‘오늘의 절약’에 적은 돈은 그룹에도 함께 모여요.</p>
+      <p class="note" style="text-align:center">이 그룹에서 아낀 돈은 내 굴비와 따로 모여요.</p>
       ${todayFloat()}
       ${tabbar('group')}`;
     document.getElementById('inviteBtn').addEventListener('click', openInvite);
@@ -1422,7 +1621,7 @@
   }
 
   function renderGroupEdit() {
-    const g = state.group;
+    const g = groupNew ? null : state.group;
     draft = draft || { name: g?.name || '', price: g?.price || '', photo: g?.photo || '', due: g?.due || '' };
     $app.innerHTML = `
       <div class="bar"><button class="iconbtn" data-go="group">${icon('back')}뒤로</button></div>
@@ -1449,6 +1648,13 @@
         <input id="gPhoto" type="file" accept="image/*" class="hidden">
         <p class="note">사진을 올리지 않으면 기본 굴비 그림으로 걸려요.</p>
       </div>
+      ${g ? `<div class="section-title">${icon('coin')}이 그룹에서 아낄 소비</div>
+      ${state.habits.map(h => `
+        <div class="habit crayon alt">
+          <div class="grow"><div class="name">${esc(h.name)}</div><div class="amt">한 번에 ${won(h.amount)}</div></div>
+          <button class="iconbtn" data-habit="${h.id}">${icon('pencil')}</button>
+        </div>`).join('')}
+      <button class="btn crayon" data-habit="" style="width:100%;margin-bottom:18px">${icon('plus')}아낄 소비 추가</button>` : ''}
       <button class="btn ink" id="gSave" style="width:100%">${icon('check')}${g ? '저장' : '그룹 만들기'}</button>
       ${g ? `<button class="btn crayon alt" id="gLeave" style="width:100%;margin-top:12px">${icon('trash')}그룹 나가기</button>` : ''}`;
     const n = document.getElementById('gName'), p = document.getElementById('gPrice');
@@ -1464,7 +1670,7 @@
       if (!draft.price) return toast('공동 목표 금액을 적어 주세요.');
       const name = draft.name.trim() || '우리 그룹';
       if (g) Object.assign(g, { name, price: draft.price, photo: draft.photo || DEFAULT_PHOTO, due: draft.due || undefined });
-      else state.group = { name, price: draft.price, photo: draft.photo || DEFAULT_PHOTO, createdAt: today(), due: draft.due || undefined, members: [] };
+      else { const b = box(); b.group = { name, price: draft.price, photo: draft.photo || DEFAULT_PHOTO, createdAt: today(), due: draft.due || undefined, members: [] }; root.groups.push(b); root.curGroup = b.id; }
       if (!save()) return;
       toast(g ? '저장했어요' : '그룹을 만들었어요'); go('group');
     });
@@ -1491,7 +1697,8 @@
         <div class="grow"><div class="name">${esc(g.name || '내 굴비')}</div><div class="amt">${won(g.price)} · 사진·이름·가격 바꾸기</div></div>
         <button class="iconbtn" data-go="goal">${icon('pencil')}</button>
       </div>
-      <div class="section-title">${icon('coin')}아낄 소비</div>
+      <button class="btn crayon alt" id="dropGulbi" style="width:100%">${icon('trash')}이 굴비 내리기</button>
+      <div class="section-title">${icon('coin')}이 굴비를 위해 아낄 소비</div>
       ${state.habits.map(h => `
         <div class="habit crayon alt">
           <div class="grow"><div class="name">${esc(h.name)}</div><div class="amt">한 번에 ${won(h.amount)}</div></div>
@@ -1513,12 +1720,27 @@
         <button class="btn ${soundOn() ? 'ink' : 'crayon'}" id="soundBtn" style="width:100%">${soundOn() ? '목소리 켜짐' : '목소리 꺼짐'}</button>
         <p class="note">‘아꼈어’를 누르거나 빵빠레가 터질 때 응원 목소리가 나와요.<br>목소리: AI 가상 성우 서비스 타입캐스트(https://typecast.ai) · 캐스팅 다은</p>
       </div>
+      <div class="section-title">${icon('search')}맥 검색 서버</div>
+      <div class="card crayon">
+        <p class="bridge-st"><b>${bridge.state === 'on' ? '연결됨' : bridge.state === 'checking' ? '확인 중…' : '꺼져 있음'}</b>${bridge.state === 'on' ? ' · 쿠팡·네이버를 실시간으로 찾아요' : bridge.state === 'off' ? ' · 쿠팡 검색은 맥 서버가 켜져 있어야 돼요' : ''}</p>
+        <button class="btn crayon alt" id="bridgeRetry" style="width:100%;margin-top:8px">${icon('restart')}다시 연결</button>
+      </div>
       <div class="section-title">${icon('fish')}계정</div>
       <div class="habit crayon alt">
         <div class="grow"><div class="name">${state.user?.email ? esc(state.user.email) : '로그인 없이 쓰는 중'}</div><div class="amt">기록은 이 기기에 저장돼요</div></div>
         <button class="iconbtn" id="logoutBtn">${state.user?.email ? '로그아웃' : '로그인'}</button>
       </div>
     `;
+    document.getElementById('dropGulbi').addEventListener('click', () => {
+      askConfirm('이 굴비를 내릴까요?', '이 굴비에 모은 기록이 지워져요. 다른 굴비와 그룹은 그대로예요.', '내리기', () => {
+        root.gulbis = root.gulbis.filter(b => b.id !== root.cur); root.cur = root.gulbis.find(b => b.goal)?.id;
+        save(); toast('굴비를 내렸어요'); go(meScreen());
+      });
+    });
+    document.getElementById('bridgeRetry').addEventListener('click', () => {
+      bridge.state = 'checking'; renderEdit();
+      bridgeReady = findBridge().then(() => { if (screen === 'edit') renderEdit(); toast(bridge.state === 'on' ? '맥 검색 서버에 연결됐어요' : '맥 검색 서버가 꺼져 있어요'); });
+    });
     document.getElementById('soundBtn').addEventListener('click', () => {
       state.sound = !soundOn(); save(); renderEdit();
       if (soundOn()) say('save');
@@ -1540,11 +1762,21 @@
 
   // ── events ──
   $app.addEventListener('click', e => {
-    const t = e.target.closest('[data-go],[data-log],[data-undo],[data-undox],[data-habit],[data-delx],[data-poke],[data-nudge],#lockOpenTf');
+    const t = e.target.closest('[data-go],[data-log],[data-undo],[data-undox],[data-habit],[data-delx],[data-poke],[data-nudge],[data-pickbox],[data-newbox],[data-cancelnew],#lockOpenTf');
     if (!t) return;
+    if (t.dataset.pickbox) {
+      const [k, id] = t.dataset.pickbox.split(':');
+      if (k === 'me') { if (root.cur !== id) justHung = true; root.cur = id; save(); return go('home'); }
+      root.curGroup = id; save(); return go('group');
+    }
+    if (t.dataset.newbox) {
+      if (t.dataset.newbox === 'me') { const b = box(); root.gulbis.push(b); root.cur = b.id; return go('goal'); }
+      groupNew = true; return go('groupEdit');
+    }
+    if ('cancelnew' in t.dataset) { root.gulbis = root.gulbis.filter(b => b.goal); return go(meScreen()); }
     if (t.dataset.poke) return poke(t.dataset.poke);
     if (t.dataset.nudge) return openNudge(t.dataset.nudge);
-    if (t.dataset.go) return go(t.dataset.go === 'home' && !state.goal ? 'goal' : t.dataset.go);
+    if (t.dataset.go) return go(t.dataset.go === 'home' ? meScreen() : t.dataset.go);
     if (t.dataset.undox) {
       state.extras = state.extras.filter(x => x.id !== t.dataset.undox);
       save(); return render();
@@ -1593,11 +1825,11 @@
   function restart() {
     const reset = () => {
       const sound = state.sound;
-      state = blank(); if (sound !== undefined) state.sound = sound;
+      root = blankRoot(); mode = 'me'; if (sound !== undefined) root.sound = sound;
       extraOpen = false; extraDraft = { name: '', amount: 0 }; editingHabit = null; justHung = false;
       save(); schedule(); go('login');
     };
-    if (!state.goal && !state.group && !state.habits.length) return reset();
+    if (!root.gulbis.some(b => b.goal || b.habits.length) && !root.groups.length) return reset();
     askConfirm('처음으로 돌아갈까요?', '내 굴비와 그룹 굴비 기록이 모두 지워지고, 되돌릴 수 없어요.', '처음으로', reset);
   }
   document.addEventListener('click', e => { if (e.target.closest('[data-restart]')) restart(); });
@@ -1618,11 +1850,10 @@
     notifyTimer = setTimeout(() => { remind(); schedule(); }, at - now);
   }
   function remind() {
-    const log = state.logs[today()] || {};
-    const left = state.habits.filter(h => !log[h.id]);
+    const left = [...root.gulbis, ...root.groups].flatMap(b => { const log = (b.logs || {})[today()] || {}; return (b.habits || []).filter(h => !log[h.id]); });
     if (!left.length) return;
     const n = new Notification('자린고비', { body: left.map(h => question(h.name)).join('\n'), tag: 'jaringobi-daily' });
-    n.onclick = () => { window.focus(); go('home'); n.close(); };
+    n.onclick = () => { window.focus(); go(meScreen()); n.close(); };
   }
   // new day while open → refresh questions
   let lastDay = today();
@@ -1633,13 +1864,17 @@
   if (inv) {
     try {
       const o = dec(inv[1]);
-      if (!state.group) {
-        state.group = { name: String(o.n).slice(0, 20), price: Number(o.p) || 0, photo: DEFAULT_PHOTO, createdAt: today(), due: /^\d{4}-\d{2}-\d{2}$/.test(o.d || '') ? o.d : undefined,
+      const name = String(o.n).slice(0, 20), had = root.groups.find(b => b.group?.name === name);
+      if (had) root.curGroup = had.id;
+      else {
+        const b = box();
+        b.group = { name, price: Number(o.p) || 0, photo: DEFAULT_PHOTO, createdAt: today(), due: /^\d{4}-\d{2}-\d{2}$/.test(o.d || '') ? o.d : undefined,
           members: [{ id: 'host', name: '초대한 친구', saved: 0, habit: { name: '커피 안 사기', amount: 3000 } }] };
-        save();
+        root.groups.push(b); root.curGroup = b.id;
       }
-      setTimeout(() => toast(`‘${state.group.name}’ 그룹에 들어왔어요`), 300);
-      if (state.user) screen = 'group';
+      save();
+      setTimeout(() => toast(`‘${name}’ 그룹에 들어왔어요`), 300);
+      if (state.user) { screen = 'group'; mode = 'group'; }
     } catch (e) {}
     history.replaceState(null, '', location.pathname);
   }
