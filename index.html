@@ -662,6 +662,16 @@
   // 진짜로 묶은 돈: 사용자가 은행 앱에서 직접 저금한 뒤 '저금했어요'로 적은 금액. 앱은 돈을 받거나 보관하지 않아요.
   const locked = () => (state.locks || []).reduce((s, x) => s + x.amount, 0);
   const toLock = () => Math.max(0, total() - locked());
+  // 되돌리기로 아낀 돈이 줄면, 그만큼 저금 기록도 최근 것부터 줄여요(저금한 돈이 아낀 돈보다 많아지지 않게).
+  // 그래야 되돌린 뒤 다시 '아꼈어'를 누르면 세이프박스 팝업이 다시 떠요.
+  function trimLocks() {
+    let over = locked() - total();
+    while (over > 0 && state.locks?.length) {
+      const x = state.locks[state.locks.length - 1], cut = Math.min(over, x.amount);
+      x.amount -= cut; over -= cut;
+      if (!x.amount) state.locks.pop();
+    }
+  }
 
   // today's saved amount (habits marked 아꼈어 + one-off savings)
   const dayTotal = d => Object.values(state.logs[d] || {}).reduce((s, l) => s + (l.s ? l.a : 0), 0)
@@ -2034,13 +2044,13 @@
     if (t.dataset.go) return go(t.dataset.go === 'home' ? meScreen() : t.dataset.go);
     if (t.dataset.undox) {
       state.extras = state.extras.filter(x => x.id !== t.dataset.undox);
-      save(); return render();
+      trimLocks(); save(); return render();
     }
     if (t.id === 'lockOpenTf') return openLock();
     if (t.dataset.delx) {
       if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = '한 번 더 누르면 지워져요'; return; }
       state.extras = state.extras.filter(x => x.id !== t.dataset.delx);
-      save(); return render();
+      trimLocks(); save(); return render();
     }
     if ('habit' in t.dataset) { editingHabit = t.dataset.habit || null; return go('habit'); }
     const d = today();
@@ -2057,7 +2067,7 @@
     }
     if (t.dataset.undo) {
       delete state.logs[d][t.dataset.undo];
-      save(); render();
+      trimLocks(); save(); render();
     }
   });
 
