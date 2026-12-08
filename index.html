@@ -16,6 +16,12 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; background:var(--paper); color:var(--ink); }
   body { font-family:'Gaegu', 'Apple SD Gothic Neo', sans-serif; font-size:20px; line-height:1.35; }
+  /* 한국어 줄바꿈: 낱말 중간에서 끊지 않고(keep-all), 아주 긴 이름·링크만 어디서든 끊어요. 제목은 줄 길이를 고르게, 문장은 마지막 줄에 한 글자만 남지 않게. */
+  body { word-break:keep-all; overflow-wrap:anywhere; }
+  h1, h2, h3, .t, .big, .screen-title, .section-title, .goal-name, .cf-name, .pi-name, .q, .b-main, .sp-t, .cf-price { text-wrap:balance; }
+  p, li, .note, .lead, .s, .f-sub { text-wrap:pretty; }
+  input, textarea { word-break:normal; }
+  .nb { display:inline-block; } /* 뜻 덩어리: 이 안에서는 줄을 바꾸지 않아요 */
   .app { max-width:480px; margin:0 auto; padding-block:16px 40px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
   h1,h2,h3,p { margin:0; }
   button, input { font:inherit; color:inherit; }
@@ -190,7 +196,7 @@
   .gb { flex:none; display:flex; align-items:center; gap:6px; height:40px; padding:0 12px 0 5px; border:none; font:inherit; font-size:16px; cursor:pointer; max-width:190px; }
   .gb img { width:30px; height:30px; object-fit:contain; border-radius:50%; background:#fff; mix-blend-mode:multiply; flex:none; }
   .gb .gb-n { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; }
-  .gb .gb-p { color:var(--mute); font-size:14px; }
+  .gb .gb-p { color:var(--mute); font-size:14px; white-space:nowrap; flex:none; }
   .gb.on { background:var(--ink); color:var(--paper); } .gb.on .gb-p { color:#bbb; } .gb.on img { mix-blend-mode:normal; }
   .gb.add { color:var(--mute); padding:0 12px 0 8px; } .gb.add .ico { width:22px; height:22px; }
   #app.home:has(.shelf) { --usable:calc(100dvh - 16px - 50px - 62px - 50px - env(safe-area-inset-bottom, 0px)); }
@@ -853,7 +859,7 @@
     el.className = 'fanfare';
     el.innerHTML = `<div class="card crayon thick lock-sheet" role="dialog" aria-modal="true" aria-label="세이프박스에 저금하기">
       <p class="t">세이프박스에 저금하기</p>
-      <ol><li>내 은행 앱을 열어요.</li><li>통장 속 금고나 적금으로 옮겨요.</li><li>돌아와서 ‘옮겼어요’를 눌러요.</li></ol>
+      <ol><li>내 은행 앱을 열어요.</li><li>통장 속 금고나 적금으로 옮겨요.</li><li>돌아와서 ‘옮겼어요’⁠를 눌러요.</li></ol>
       <a class="btn crayon" id="safeboxLink" href="${SAFEBOX_URL}" target="_blank" rel="noopener noreferrer">${icon('link')}카카오뱅크 세이프박스 열기</a>
       <p class="note" style="margin-bottom:12px">카카오뱅크 공식 안내 페이지가 열려요. 광고나 제휴 링크가 아니에요.</p>
       <label for="lockAmt" style="font-size:18px">옮긴 금액</label>
@@ -1044,11 +1050,10 @@
     const views = {
       search: () => sheet('굴비 달기', `
         <p class="t">굴비 달기</p>
-        <p class="s f-sub">갖고 싶은 물건 이름을 적어 주세요.<br>쿠팡·네이버를 지금 바로 찾아서 가장 싼 곳부터 보여 드려요.</p>
+        <p class="s f-sub">갖고 싶은 물건의 이름을 적어 주세요.<br>쿠팡, 네이버에서 최저가로 찾아 드려요.</p>
         <form class="s-form" data-sform><div class="input crayon"><input id="sQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="예: 에어팟 맥스 2" maxlength="60" value="${esc(q)}"></div>
           <button class="btn ink" type="submit">${icon('search')}찾기</button></form>
         ${note ? `<p class="f-note">${esc(note)}</p>` : ''}
-        <button class="f-sample" data-sample><img src="${SAMPLE_PHOTO}" alt="">예시로 걸기 · ${esc(SAMPLE_NAME)}</button>
         <div class="s-alt"><button class="undo" data-tolink>링크 붙여넣기</button><button class="undo" data-direct>직접 작성하기</button><button class="undo" data-no>닫기</button></div>`),
       finding: (msg) => sheet('찾는 중', `
         <p class="t">‘${esc(q)}’</p>
@@ -1060,7 +1065,7 @@
         const capsDiffer = stores.length > 1 && capOf(ch.naver.name) !== capOf(ch.coupang.name);
         const low = stores[0];
         const head = fromLink ? '이 상품이 맞나요?' : i === 0 && same(it, ch[it.src]) ? '이 상품이 맞나요?' : '그럼 이건 맞나요?';
-        const sub = fromLink ? '붙여 주신 링크에서 읽어 왔어요.' : `‘${esc(q)}’를 쿠팡·네이버에서 찾았어요.${stores.length > 1 ? '<br>가게를 눌러 가격을 비교해 보세요.' : ''}`;
+        const sub = fromLink ? '붙여 주신 링크에서 읽어 왔어요.' : `‘${esc(q)}’⁠를 쿠팡·네이버에서 찾았어요.${stores.length > 1 ? '<br>가게를 눌러 가격을 비교해 보세요.' : ''}`;
         return sheet('이 상품이 맞나요?', `
           <p class="t">${head}</p>
           <p class="s f-sub">${sub}</p>
@@ -1083,7 +1088,7 @@
         const sel = rows.find(it => same(it, cand)) || null;
         return sheet('이 상품이 맞나요?', `
           <p class="t">이 중에 있나요?</p>
-          <p class="s f-sub">‘${esc(q)}’를 쿠팡·네이버에서 찾은 상위 ${top.length}개예요.</p>
+          <p class="s f-sub">‘${esc(q)}’⁠를 쿠팡·네이버에서 찾은 상위 ${top.length}개예요.</p>
           <div class="f-sort" role="tablist"><button role="tab" data-sort="acc" aria-selected="${sortBy === 'acc'}">정확도순</button><button role="tab" data-sort="price" aria-selected="${sortBy === 'price'}">최저가순</button></div>
           <div class="f-list">${rows.map(it => `<button class="f-row${same(it, cand) ? ' on' : ''}" data-row="${top.indexOf(it)}" aria-pressed="${same(it, cand)}">
             <span class="f-thumb"><img src="${esc(it.image || DEFAULT_PHOTO)}" alt="" referrerpolicy="no-referrer"></span>
@@ -1099,11 +1104,10 @@
         return sheet('직접 찾아보기', `
           <p class="t">${/시연 중|많아요|20초/.test(note) ? '잠깐만요!' : '직접 찾아봐 주세요'}</p>
           <p class="s f-sub">${esc(note || '찾는 상품이 아니었네요.')}</p>
-          <ol class="f-steps"><li>쿠팡이나 네이버에서 상품을 찾아요.</li><li>상품 페이지에서 ‘공유 → 링크 복사’를 눌러요.</li><li>아래에 붙여 주시면 사진·이름·가격을 확인해 볼게요.</li></ol>
+          <ol class="f-steps"><li>쿠팡이나 네이버에서 상품을 찾아요.</li><li>상품 페이지에서 ‘공유 → 링크 복사’⁠를 눌러요.</li><li>아래에 붙여 주시면 사진·이름·가격을 확인해 볼게요.</li></ol>
           ${q ? `<div class="choices f-open"><a class="btn crayon" href="https://www.coupang.com/np/search?q=${e}" target="_blank" rel="noopener noreferrer">${icon('link')}쿠팡에서 찾기</a><a class="btn crayon alt" href="https://search.shopping.naver.com/search/all?query=${e}" target="_blank" rel="noopener noreferrer">${icon('link')}네이버에서 찾기</a></div>` : ''}
           <div class="s-form"><div class="input crayon alt"><input id="cpIn" inputmode="url" enterkeyhint="go" placeholder="https://…" value="${esc(linkVal)}"></div>
             <button class="btn ink" data-fetch>${icon('check')}확인해 보기</button></div>
-        <button class="f-sample" data-sample><img src="${SAMPLE_PHOTO}" alt="">예시로 걸기 · ${esc(SAMPLE_NAME)}</button>
           <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button><button class="undo" data-direct>직접 작성하기</button><button class="undo" data-no>닫기</button></div>`);
       },
     };
@@ -1130,7 +1134,7 @@
       if (!el.isConnected || view !== 'finding') return;
       found = d?.ok ? d : null; i = 0; asked = 0; cand = null; sortBy = 'acc';
       if (found) { cand = found.items[0]; return show('list'); }
-      note = busyMsg(d?.reason) ? busyMsg(d.reason) + ' 아래 예시로 걸거나 직접 찾아봐도 돼요.'
+      note = busyMsg(d?.reason) ? busyMsg(d.reason) + ' 직접 찾아봐도 돼요.'
         : d?.reason === 'captcha' ? '쇼핑몰이 보안 확인을 요청해서 못 찾았어요(맥의 브라우저에서 직접 풀 수 있어요).'
         : d?.reason === 'no-bridge' ? '맥 검색 서버가 꺼져 있어서 자동으로 못 찾아요.'
         : '맞는 상품을 못 찾았어요.';
@@ -1180,7 +1184,6 @@
     el.addEventListener('click', e => {
       if (e.target === el || e.target.closest('[data-no]')) return close();
       if (e.target.closest('[data-direct]')) return write();
-      if (e.target.closest('[data-sample]')) { close(); return document.getElementById('sampleGoal')?.click(); }
       if (e.target.closest('[data-tosearch]')) { note = ''; return show('search'); }
       if (e.target.closest('[data-tolink]')) { note = '직접 찾은 상품이 있나요?'; return show('manual'); }
       if (e.target.closest('[data-fetch]')) return checkLink();
@@ -1210,7 +1213,7 @@
         draft.link = safeLink(cand.link);
         if (!cand.price) { w.photo = cand.image; w.name = name; write(); return el.querySelector('#wPrice').focus(); }
         draft.name = name; draft.photo = cand.image; draft.price = cand.price;
-        return done('굴비를 달았어요! ‘굴비 걸기’를 눌러 주세요');
+        return done('굴비를 달았어요! ‘굴비 걸기’⁠를 눌러 주세요');
       }
     });
   }
@@ -1257,7 +1260,7 @@
         <button class="iconbtn" data-go="${mode === 'group' ? (state.habits.length ? 'groupEdit' : 'group') : state.habits.length ? 'edit' : 'home'}">${icon('back')}뒤로</button>
       </div>
       <h2 class="screen-title">아낄 소비 정하기</h2>
-      <p class="lead">${mode === 'group' ? `‘${esc(state.group?.name || '그룹')}’ 그룹을 위해` : `‘${esc(state.goal?.name || '내 굴비')}’를 위해`} 아낄 행동과 한 번에 아끼는 금액만 적어 주세요.</p>
+      <p class="lead">${mode === 'group' ? `‘${esc(state.group?.name || '그룹')}’ 그룹을 위해` : `‘${esc(state.goal?.name || '내 굴비')}’⁠를 위해`} 아낄 행동과 한 번에 아끼는 금액만 적어 주세요.</p>
       <div class="field">
         <label for="nameIn">아낄 행동</label>
         <div class="input crayon"><input id="nameIn" placeholder="커피 안 사기" value="${esc(draft.name)}" maxlength="20"></div>
@@ -1266,14 +1269,14 @@
         <label for="amtIn">한 번에 아끼는 금액</label>
         <div class="input crayon alt"><input id="amtIn" inputmode="numeric" placeholder="3,000" value="${draft.amount ? Number(draft.amount).toLocaleString('ko-KR') : ''}"><span class="unit">원</span></div>
       </div>
-      <p class="note" id="preview">${draft.name ? `매일 이렇게 물어볼게요: “${esc(question(draft.name))}”` : '비워 두고 저장하면 ‘커피 안 사기 · 3,000원’으로 시작해요.'}</p>
+      <p class="note" id="preview">${draft.name ? `매일 이렇게 물어볼게요: “${esc(question(draft.name))}”` : '비워 두고 저장하면 ‘커피 안 사기 · 3,000원’⁠으로 시작해요.'}</p>
       <button class="btn ink" id="saveHabit" style="width:100%;margin-top:16px">${icon('check')}저장</button>
       ${h ? `<button class="btn crayon alt" id="delHabit" style="width:100%;margin-top:12px">${icon('trash')}이 항목 지우기</button>` : ''}
     `;
     const nameIn = document.getElementById('nameIn'), amtIn = document.getElementById('amtIn'), pv = document.getElementById('preview');
     nameIn.addEventListener('input', () => {
       draft.name = nameIn.value;
-      pv.textContent = draft.name.trim() ? `매일 이렇게 물어볼게요: “${question(draft.name)}”` : '비워 두고 저장하면 ‘커피 안 사기 · 3,000원’으로 시작해요.';
+      pv.textContent = draft.name.trim() ? `매일 이렇게 물어볼게요: “${question(draft.name)}”` : '비워 두고 저장하면 ‘커피 안 사기 · 3,000원’⁠으로 시작해요.';
     });
     amtIn.addEventListener('input', () => {
       draft.amount = digits(amtIn.value);
@@ -1521,7 +1524,7 @@
   // 1) after reaching the goal: do you still want it as much as when you hung it?
   // 2) after choosing to buy: even counting the money and the waiting, do you want it?
   // buying, waiting a week, or changing the goal are all fine answers.
-  const MORAL = '<span class="moral">참았으니 사지 말라는 앱이 아니라,<br>충분히 생각하고 사도록 돕는 앱이에요.</span>';
+  const MORAL = '<span class="moral"><span class="nb">참았으니 사지 말라는</span> <span class="nb">앱이 아니라,</span> <span class="nb">충분히 생각하고</span> <span class="nb">사도록 돕는 앱이에요.</span></span>';
   // 500,000 → "50만 원", other amounts as usual
   const money = n => n % 10000 === 0 ? `${(n / 10000).toLocaleString('ko-KR')}만 원` : won(n);
   // "커피 안 사기 167번" (or "하루치 12일" with several habits)
@@ -1529,7 +1532,7 @@
   // 안 산 사람에게만: 쓸 곳이 없어진 돈을 길게 모으는 법. 출처와 손실 가능성을 같이 적어요.
   const SP_CARD = () => {
     const v = Math.round(state.goal.price * Math.pow(1.1, 10) / 10000);
-    return `<div class="sp crayon"><span class="sp-t">이 돈, 10년 묻어 둘 수 있다면?</span>
+    return `<div class="sp crayon"><span class="sp-t">이 돈, <span class="nb">10년 묻어 둘 수 있다면?</span></span>
       <span class="sp-q"><img src="buffett.jpg" alt="워런 버핏"><q>10%는 단기 국채에, 90%는 비용이 아주 낮은 S&amp;P 500 인덱스 펀드에 넣으세요.</q></span>
       <small>워런 버핏, 아내에게 남길 돈을 두고 한 말 · 버크셔 해서웨이 2013년 주주서한(번역)</small>
       <span class="sp-rec">어렵게 고르지 말고, S&amp;P 500 하나만 조금씩 꾸준히 모아 보세요.</span>
@@ -1916,7 +1919,7 @@
       <div class="section-title">${icon('fish')}목표</div>
       <div class="habit crayon">
         <img src="${g.photo}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:6px;flex:none">
-        <div class="grow"><div class="name">${esc(g.name || '내 굴비')}</div><div class="amt">${won(g.price)} · 사진·이름·가격 바꾸기</div></div>
+        <div class="grow"><div class="name">${esc(g.name || '내 굴비')}</div><div class="amt">${won(g.price)} · <span class="nb">사진·이름·가격 바꾸기</span></div></div>
         <button class="iconbtn" data-go="goal">${icon('pencil')}</button>
       </div>
       <button class="btn crayon alt" id="dropGulbi" style="width:100%">${icon('trash')}이 굴비 내리기</button>
@@ -1940,7 +1943,7 @@
       <div class="section-title">${icon('trumpet')}소리</div>
       <div class="card crayon alt">
         <button class="btn ${soundOn() ? 'ink' : 'crayon'}" id="soundBtn" style="width:100%">${soundOn() ? '효과음 켜짐' : '효과음 꺼짐'}</button>
-        <p class="note">‘아꼈어’를 누르면 동전 소리, 많이 아끼거나 저금하면 빵빠레가 울려요.</p>
+        <p class="note">‘아꼈어’⁠를 누르면 동전 소리, 많이 아끼거나 저금하면 빵빠레가 울려요.</p>
       </div>
       <div class="section-title">${icon('search')}맥 검색 서버</div>
       <div class="card crayon">
