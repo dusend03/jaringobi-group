@@ -265,7 +265,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let view = HangView(frame: .zero)
     let sizes: [(String, CGFloat)] = [("작게", 0.75), ("보통", 1), ("크게", 1.35)]
     var size: CGFloat { store.object(forKey: "size") as? CGFloat ?? 1 }
-    var pinned: Bool { store.object(forKey: "pinned") as? Bool ?? true }
+    // 이전 버전의 "pinned" 값은 무시하고 기본을 '항상 위'로 다시 시작
+    var pinned: Bool { store.object(forKey: "pinnedTop") as? Bool ?? true }
+    // 다른 '항상 위' 창(메모장 등)보다도 앞에 오도록 floating보다 높은 단계
+    var topLevel: NSWindow.Level { pinned ? .statusBar : .normal }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         let s = frameSize(size)
@@ -273,7 +276,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
         panel.hidesOnDeactivate = false; panel.isFloatingPanel = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        panel.level = pinned ? .floating : .normal
+        panel.level = topLevel
+        // 다른 앱으로 옮겨 갈 때마다 다시 맨 앞으로
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.pinned else { return }
+            self.panel.level = self.topLevel; self.panel.orderFrontRegardless()
+        }
         view.frame = NSRect(origin: .zero, size: s)
         view.autoresizingMask = [.width, .height]
         view.onMenu = { [unowned self] in self.menu() }
@@ -345,7 +353,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.setFrame(NSRect(x: f.midX - n.width / 2, y: f.maxY - n.height, width: n.width, height: n.height), display: true)
         view.needsDisplay = true
     }
-    @objc func togglePin() { store.set(!pinned, forKey: "pinned"); panel.level = pinned ? .floating : .normal }
+    @objc func togglePin() { store.set(!pinned, forKey: "pinnedTop"); panel.level = topLevel; panel.orderFrontRegardless() }
     @objc func openSite() { NSWorkspace.shared.open(SITE) }
     @objc func quit() { NSApp.terminate(nil) }
 
