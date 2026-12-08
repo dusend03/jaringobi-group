@@ -1078,7 +1078,7 @@
     // 단계 글자를 차례로 보여 주고, 6초가 넘게 걸리면 '실제로 찾고 있어요'로 안심시켜요.
     const steps = list => {
       let k = 0; show('finding', list[0]);
-      stepTimer = setInterval(() => { k++; const p = el.querySelector('#fStep'); if (p) p.textContent = k < list.length ? list[k] : k >= list.length + 3 ? '실제로 찾고 있어요. 조금만 기다려 주세요…' : list[list.length - 1]; }, 1100);
+      stepTimer = setInterval(() => { k++; const p = el.querySelector('#fStep'); if (p) p.textContent = k < list.length ? list[k] : k >= list.length + 3 ? '실제로 찾고 있어요. 조금만 기다려 주세요…' : list[list.length - 1]; }, 650);
     };
     // 결과가 너무 빨리 와도 찾는 과정은 3초쯤 보여 줘요(쿠팡 → 네이버 → 가격 비교).
     const atLeast = (pr, ms) => Promise.all([pr, new Promise(r => setTimeout(r, ms))]).then(([v]) => v);
@@ -1092,7 +1092,7 @@
       q = el.querySelector('#sQ').value.trim();
       if (!q) return el.querySelector('#sQ').focus();
       steps(['쿠팡에서 찾는 중…', '네이버 쇼핑에서 찾는 중…', '같은 상품끼리 가격 비교하는 중…']);
-      const d = await atLeast(findGulbi(q), 3300);
+      const d = await atLeast(findGulbi(q), 2000);
       if (!el.isConnected || view !== 'finding') return;
       found = d?.ok ? d : null; i = 0; asked = 0;
       if (found) return nextCand();
@@ -1107,7 +1107,7 @@
       const link = safeLink((linkVal.match(/https?:\/\/\S+/) || [''])[0]);
       if (!link) { note = 'https://로 시작하는 상품 링크를 붙여 주세요.'; return show('manual'); }
       steps(['링크를 확인해 볼게요…', '사진·이름·가격을 읽는 중…']);
-      const d = await atLeast(readLink(link), 2000);
+      const d = await atLeast(readLink(link), 1200);
       if (!el.isConnected || view !== 'finding') return;
       if (d?.ok) { cand = { ...d.item, link: d.item.link || link }; fromLink = true; return show('ask'); }
       note = linkErr(d?.reason); draft.link = link; show('manual');
