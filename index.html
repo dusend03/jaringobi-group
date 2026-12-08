@@ -168,7 +168,7 @@
   .upload .ico { width:48px; height:48px; }
   .app { overflow-x:clip; } /* 흔들리는 사진이 화면을 옆으로 넓히지 않게 */
   .field .upload:not(:has(img)) { min-height:150px; } .field .upload img { max-height:26vh; }
-  .save-row { display:flex; gap:8px; margin-top:4px; } .save-row #saveGoal { flex:1; } .save-row #sampleGoal { flex:none; padding:8px 12px; font-size:16px; }
+  .save-row { display:flex; gap:8px; margin-top:4px; } .save-row > .btn { flex:1; white-space:nowrap; }
   /* 굴비 달기 화면: 큰 정사각형 하나 + 굴비 걸기. 스크롤 없이 한 화면 */
   .goal-screen { --sq:min(100%, calc(100dvh - 16px - 50px - 44px - 74px - 64px - 36px)); display:flex; flex-direction:column; align-items:center; }
   .goal-screen.with-tabs { --sq:min(100%, calc(100dvh - 16px - 50px - 44px - 74px - 64px - 36px - 76px - env(safe-area-inset-bottom, 0px))); }
@@ -180,8 +180,12 @@
   .hang-pick { position:relative; }
   .hang-pick img { position:absolute; inset:14px; width:calc(100% - 28px); height:calc(100% - 28px); object-fit:contain; mix-blend-mode:multiply; }
   .hang-pick .up-t { font-size:34px; font-weight:700; color:var(--ink); } .hang-pick .up-s { font-size:18px; }
-  .pick-info { min-height:74px; text-align:center; padding-top:8px; } .pick-info p { margin:0; }
-  .pick-info .pi-name { font-size:20px; font-weight:700; word-break:keep-all; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
+  .pick-info { min-height:74px; width:var(--sq); max-width:100%; text-align:center; padding-top:8px; } .pick-info p { margin:0; }
+  .pi-row { display:flex; align-items:center; justify-content:center; gap:2px; max-width:100%; }
+  .pick-info .pi-name { font-size:20px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .pi-pen { flex:none; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border:none; background:none; color:var(--ink); cursor:pointer; padding:0; }
+  .pick-info .pi-pen .ico { width:22px; height:22px; }
+  .pi-edit { display:flex; gap:8px; align-items:center; } .pi-edit .input { flex:1; } .pi-edit .input input { font-size:18px; padding:6px 0; } .pi-edit .btn { flex:none; padding:8px 12px; }
   .pick-info .pi-price { font-size:18px; display:flex; align-items:center; justify-content:center; gap:4px; } .pick-info .ico { width:18px; height:18px; }
   .pick-info .note { margin:0; }
   .goal-screen .save-row { align-self:stretch; }
@@ -988,6 +992,7 @@
   }
 
   // ── goal (create / edit) ──
+  let nameEditing = false;
   function renderGoal() {
     draft = draft || { photo: state.goal?.photo || '', price: state.goal?.price || '', name: state.goal?.name || '', link: state.goal?.link || '' };
     const first = !state.goal, filled = !!draft.price;
@@ -1004,21 +1009,30 @@
             : `${icon('search')}<span class="up-t">굴비 달기</span><span class="up-s">쿠팡·네이버에서 찾거나 직접 작성하기</span>`}
         </button>
         <div class="pick-info">${filled
-          ? `<p class="pi-name">${esc(draft.name || '이름 없는 굴비')}</p><p class="pi-price">${won(draft.price)}${draft.link ? ` · ${icon('link')}${/coupang/.test(draft.link) ? '쿠팡' : '판매처'} 연결됨` : ''}</p><p class="note">누르면 다시 고칠 수 있어요.</p>`
+          ? (nameEditing
+            ? `<form class="pi-edit" id="nameForm"><div class="input crayon"><input id="nameIn" maxlength="40" enterkeyhint="done" aria-label="굴비 이름" value="${esc(draft.name || '')}" placeholder="굴비 이름"></div><button class="btn ink" type="submit" aria-label="이름 저장">${icon('check')}</button></form>`
+            : `<div class="pi-row"><p class="pi-name">${esc(draft.name || '이름 없는 굴비')}</p><button class="pi-pen" id="nameEdit" aria-label="이름 바꾸기">${icon('pencil')}</button></div>`)
+            + `<p class="pi-price">${won(draft.price)}</p>`
           : `<p class="err hidden" id="priceErr" role="alert">먼저 굴비를 달아 주세요.</p>`}</div>
         <div class="save-row">
-          <button class="btn ink" id="saveGoal">${icon('check')}${first ? '굴비 걸기' : '저장하고 걸기'}</button>
-          <button class="btn crayon alt" id="sampleGoal">예시용</button>
+          ${filled ? `<button class="btn crayon alt" id="researchGoal">${icon('search')}다시 검색하기</button>` : ''}
+          <button class="btn ink" id="saveGoal">${icon('check')}굴비 걸기</button>
         </div>
       </div>
   ${first ? tabbar('home') : ''}
     `;
-    document.getElementById('sampleGoal').addEventListener('click', () => {
-      if (first) return loadSample();
-      askConfirm('이 굴비를 예시로 바꿀까요?', '이 굴비에 모은 기록은 지워져요. 다른 굴비는 그대로예요.', '바꾸기', loadSample);
-    });
-    document.getElementById('hangPick').addEventListener('click', openHangPick);
+    // 이름 옆 연필: 검색해서 가져온 긴 이름을 내 마음대로 바꿔요.
+    document.getElementById('nameEdit')?.addEventListener('click', () => { nameEditing = true; renderGoal(); const i = document.getElementById('nameIn'); i.focus(); i.select(); });
+    const nameForm = document.getElementById('nameForm');
+    if (nameForm) {
+      const commit = () => { if (!nameEditing) return; nameEditing = false; draft.name = document.getElementById('nameIn').value.trim().slice(0, 40); renderGoal(); };
+      nameForm.addEventListener('submit', e => { e.preventDefault(); commit(); });
+      document.getElementById('nameIn').addEventListener('blur', () => setTimeout(commit, 120));
+    }
+    document.getElementById('researchGoal')?.addEventListener('click', () => openHangPick('search'));
+    document.getElementById('hangPick').addEventListener('click', () => openHangPick());
     document.getElementById('saveGoal').addEventListener('click', () => {
+      if (nameEditing) { nameEditing = false; draft.name = document.getElementById('nameIn').value.trim().slice(0, 40); }
       if (!draft.price) return openHangPick();
       const prev = state.goal;
       const name = (draft.name || '').trim() || undefined;
@@ -1038,7 +1052,7 @@
     if (bridge.url) return bridgeFetch(`/find?q=${encodeURIComponent(q)}`, 90000);
     return { ok: false, reason: 'no-bridge' };
   }
-  function openHangPick() {
+  function openHangPick(start) {
     const el = document.createElement('div');
     el.className = 'fanfare';
     let sortBy = 'acc', q = draft.name || '', found = null, i = 0, asked = 0, cand = null, fromLink = false, note = '', linkVal = '', stepTimer = 0;
@@ -1175,7 +1189,7 @@
     };
     const write = (err = '') => { clearInterval(stepTimer); el.innerHTML = writeView(err); bindWrite(); };
     document.body.appendChild(el);
-    if (draft.price) write(); else show('search');
+    if (start === 'search' || !draft.price) show('search'); else write();
     const close = () => { clearInterval(stepTimer); el.remove(); };
     const done = msg => { close(); renderGoal(); toast(msg); };
     el.addEventListener('submit', e => { if (e.target.closest('[data-sform]')) { e.preventDefault(); doFind(); } });
