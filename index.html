@@ -79,6 +79,13 @@
   .tf-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:16px; }
   .tf-row .tag { font-size:16px; } .tf-row .undo { margin-left:0; font-size:15px; }
   #lockOpenTf { flex:1.5; } #lockOpenTf, .tf [data-undo], .tf [data-undox] { white-space:nowrap; font-size:16px !important; min-width:0; gap:3px; padding-left:4px !important; padding-right:4px !important; }
+  .tf-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .tf-head .q { margin:0; }
+  .tf-mini { display:flex; gap:10px; align-items:center; }
+  .tf-link, .tf-done-tag { display:inline-flex; align-items:center; gap:3px; background:none; border:0; padding:2px 0; font:inherit; font-size:14px; color:var(--mute); cursor:pointer; white-space:nowrap; }
+  .tf-link { text-decoration:underline; text-underline-offset:3px; }
+  .tf-link .ico, .tf-done-tag .ico { width:16px; height:16px; }
+  .tf-more { width:100%; margin-top:8px; justify-content:center; padding:clamp(4px, 1dvh, 9px) 8px; font-size:18px; }
   #lockOpenTf .ico, .tf [data-undo] .ico, .tf [data-undox] .ico { width:20px; height:20px; }
   .tf .choices .btn.sq { flex:none; aspect-ratio:1; padding:0; width:auto; align-self:stretch; min-width:44px; }
   #app.home ~ .toast, body:has(#app.home) .toast { bottom:calc(var(--toast-b, 96px) + env(safe-area-inset-bottom, 0px)); }
@@ -783,11 +790,12 @@
         .concat(extras.map((x, i) => ({ at: x.t || 1e3 + i, attr: `data-undox="${x.id}"` })));
       const last = recs.sort((a, b) => b.at - a.at)[0];
       const left = toLock();
-      const row = last ? `<div class="choices"><button class="btn ink" id="lockOpenTf" ${left ? '' : 'disabled'}>${icon('lock')}${left ? '세이프박스에 저금하기' : '저금 완료'}</button><button class="btn crayon alt" ${last.attr}>${icon('restart')}되돌리기</button>${plus}</div>` : `<div class="choices">${plus}</div>`;
+      // 다 기록한 날: '더 아낀 것 기록하기'가 주인공, 저금·되돌리기는 작은 글자로.
+      const mini = `<span class="tf-mini">${left ? `<button class="tf-link" id="lockOpenTf">${icon('lock')}저금하기</button>` : `<span class="tf-done-tag">${icon('check')}저금 완료</span>`}${last ? `<button class="tf-link" ${last.attr}>${icon('restart')}되돌리기</button>` : ''}</span>`;
+      const more = `<button class="btn ink tf-more" id="xOpen">${icon('plus')}더 아낀 것 기록하기</button>`;
       body = (next ? `<p class="q">${esc(question(next.name, next.amount))}</p>
         <div class="choices"><button class="btn ink" data-log="${next.id}" data-v="1">${icon('check')}아꼈어</button><button class="btn crayon alt" data-log="${next.id}" data-v="0">${icon('x')}못 아꼈어</button>${plus}</div>`
-        : `<p class="q">${dayTotal(t) ? `오늘 ${won(dayTotal(t))} 아꼈어요!` : '오늘 다 기록했어요!'}</p>`)
-        + (next ? '' : row);
+        : `<div class="tf-head"><p class="q">${dayTotal(t) ? `오늘 ${won(dayTotal(t))} 아꼈어요!` : '오늘 다 기록했어요!'}</p>${mini}</div>${more}`);
     }
     return `<div class="today-float"><div class="tf crayon thick${extraOpen ? ' open' : ''}">${body}</div></div>`;
   }
