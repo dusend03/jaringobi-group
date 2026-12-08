@@ -18,7 +18,7 @@
   body { font-family:'Gaegu', 'Apple SD Gothic Neo', sans-serif; font-size:20px; line-height:1.35; }
   /* 한국어 줄바꿈: 낱말 중간에서 끊지 않고(keep-all), 아주 긴 이름·링크만 어디서든 끊어요. 제목은 줄 길이를 고르게, 문장은 마지막 줄에 한 글자만 남지 않게. */
   body { word-break:keep-all; overflow-wrap:anywhere; }
-  h1, h2, h3, .t, .big, .screen-title, .section-title, .goal-name, .cf-name, .pi-name, .q, .b-main, .sp-t, .cf-price { text-wrap:balance; }
+  h1, h2, h3, .t, .big, .screen-title, .section-title, .goal-name, .cf-name, .pi-name, .q, .sp-t, .cf-price { text-wrap:balance; }
   p, li, .note, .lead, .s, .f-sub { text-wrap:pretty; }
   input, textarea { word-break:normal; }
   .nb { display:inline-block; } /* 뜻 덩어리: 이 안에서는 줄을 바꾸지 않아요 */
@@ -135,10 +135,10 @@
   .banner .b-art { flex:none; width:118px; height:auto; overflow:visible; }
   .banner .b-art text { font-family:'Gaegu', sans-serif; font-weight:700; fill:var(--ink); }
   .banner .b-tag { align-self:flex-start; font-size:14px; font-weight:700; background:var(--ink); color:var(--paper); padding:1px 8px; border-radius:4px; }
-  .banner .b-main { font-size:21px; font-weight:700; margin-top:4px; word-break:keep-all; }
+  .banner .b-main { font-size:clamp(16px, 5.4vw, 22px); font-weight:700; margin-top:4px; white-space:nowrap; }
   .banner .b-prod { font-size:18px; word-break:keep-all; }
   .banner .b-rate { font-size:18px; } .banner .b-rate b { font-size:24px; } .banner small { color:var(--mute); font-size:15px; display:inline-block; }
-  .banner .b-src { font-size:13px; color:var(--mute); margin-top:4px; word-break:keep-all; }
+  .banner .b-src { font-size:clamp(11px, 3.4vw, 13px); color:var(--mute); margin-top:4px; word-break:keep-all; }
   .sp { text-align:left; padding:14px 16px; margin-top:12px; font-size:17px; word-break:keep-all; }
   .sp .sp-q { display:flex; gap:12px; align-items:center; margin-top:8px; } .sp .sp-q img { flex:none; width:92px; height:122px; object-fit:cover; border-radius:10px 4px 12px 5px; border:3px solid var(--ink); filter:grayscale(1); } .sp .sp-rec { display:block; margin-top:8px; font-size:19px; font-weight:700; }
   .sp .sp-t { display:block; font-size:22px; font-weight:700; } .sp q { display:block; margin:8px 0 2px; padding-left:10px; border-left:4px solid var(--ink); font-weight:700; quotes:'“' '”'; }
@@ -952,13 +952,13 @@
     const it = savings.items[savingsIdx % savings.items.length]; if (!it) return '';
     const real = savings.ok;
     return `<a id="savingsBanner" class="banner crayon alt" href="https://finlife.fss.or.kr" target="_blank" rel="noopener">
+      <span class="b-tag">${real ? '적금 추천' : '적금 추천(예시)'}</span>
+      <span class="b-main">모은 돈, 적금으로 굴려 볼까요?</span>
       <span class="b-row"><span class="b-txt">
-        <span class="b-tag">${real ? '적금 추천' : '적금 추천 · 예시'}</span>
-        <span class="b-main">모은 돈, 적금으로<br> 굴려 볼까요?</span>
-        <span class="b-prod">${esc(it.bank)} · ${esc(it.name)}</span>
+        <span class="b-prod">${esc(it.bank)}<br>${esc(it.name)}</span>
         <span class="b-rate">${it.term}개월 최고 연 <b>${Number(it.max).toFixed(2)}%</b> <small>(기본 ${Number(it.rate).toFixed(2)}%)</small></span>
       </span>${SAVINGS_ART}</span>
-      <span class="b-src">${real ? '금융상품통합비교공시시스템(금융감독원) 금융회사 상품정보 · 우대조건에 따라 달라요' : '예시 상품이에요 · 실제 금리는 금융상품한눈에에서 확인하세요'}</span>
+      <span class="b-src">${real ? '금융상품통합비교공시시스템(금융감독원) 금융회사 상품정보<br>우대조건에 따라 달라요' : '예시 상품이에요<br>실제 금리는 금융상품한눈에에서 확인하세요'}</span>
     </a>`;
   }
 
