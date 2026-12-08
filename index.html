@@ -170,7 +170,9 @@
   .hang-pick { width:var(--sq); aspect-ratio:1; border:none; font:inherit; color:var(--mute); cursor:pointer; padding:14px;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
   .hang-pick .ico { width:72px; height:72px; }
-  .hang-pick img { width:100%; height:100%; object-fit:contain; mix-blend-mode:multiply; }
+  /* 사진이 세로로 길어도 정사각형 틀은 그대로: 사진은 틀 안에 맞춰 넣어요 */
+  .hang-pick { position:relative; }
+  .hang-pick img { position:absolute; inset:14px; width:calc(100% - 28px); height:calc(100% - 28px); object-fit:contain; mix-blend-mode:multiply; }
   .hang-pick .up-t { font-size:34px; font-weight:700; color:var(--ink); } .hang-pick .up-s { font-size:18px; }
   .pick-info { min-height:74px; text-align:center; padding-top:8px; } .pick-info p { margin:0; }
   .pick-info .pi-name { font-size:20px; font-weight:700; word-break:keep-all; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
