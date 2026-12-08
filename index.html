@@ -1230,23 +1230,23 @@
         <label for="amtIn">한 번에 아끼는 금액</label>
         <div class="input crayon alt"><input id="amtIn" inputmode="numeric" placeholder="3,000" value="${draft.amount ? Number(draft.amount).toLocaleString('ko-KR') : ''}"><span class="unit">원</span></div>
       </div>
-      <p class="note" id="preview">${draft.name ? `매일 이렇게 물어볼게요: “${esc(question(draft.name))}”` : ''}</p>
+      <p class="note" id="preview">${draft.name ? `매일 이렇게 물어볼게요: “${esc(question(draft.name))}”` : '비워 두고 저장하면 ‘커피 안 사기 · 3,000원’으로 시작해요.'}</p>
       <button class="btn ink" id="saveHabit" style="width:100%;margin-top:16px">${icon('check')}저장</button>
       ${h ? `<button class="btn crayon alt" id="delHabit" style="width:100%;margin-top:12px">${icon('trash')}이 항목 지우기</button>` : ''}
     `;
     const nameIn = document.getElementById('nameIn'), amtIn = document.getElementById('amtIn'), pv = document.getElementById('preview');
     nameIn.addEventListener('input', () => {
       draft.name = nameIn.value;
-      pv.textContent = draft.name.trim() ? `매일 이렇게 물어볼게요: “${question(draft.name)}”` : '';
+      pv.textContent = draft.name.trim() ? `매일 이렇게 물어볼게요: “${question(draft.name)}”` : '비워 두고 저장하면 ‘커피 안 사기 · 3,000원’으로 시작해요.';
     });
     amtIn.addEventListener('input', () => {
       draft.amount = digits(amtIn.value);
       amtIn.value = draft.amount ? draft.amount.toLocaleString('ko-KR') : '';
     });
     document.getElementById('saveHabit').addEventListener('click', () => {
-      const name = draft.name.trim();
-      if (!name) return toast('아낄 행동을 적어 주세요.');
-      if (!draft.amount) return toast('금액을 적어 주세요.');
+      // 비워 두면 회색 예시(커피 안 사기 · 3,000원) 그대로 시작해요.
+      const name = draft.name.trim() || '커피 안 사기';
+      if (!draft.amount) draft.amount = 3000;
       if (h) { h.name = name; h.amount = draft.amount; }
       else state.habits.push({ id: uid(), name, amount: draft.amount });
       save(); editingHabit = null; toast('저장했어요');
