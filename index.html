@@ -243,6 +243,16 @@
   .f-sample img { width:30px; height:30px; object-fit:contain; border-radius:50%; background:#fff; }
   .f-steps { margin:0; padding-left:22px; font-size:16px; line-height:1.5; word-break:keep-all; color:var(--mute); }
   /* 이 상품이 맞나요? */
+  .f-sort { display:flex; gap:6px; } .f-sort button { flex:1; padding:6px 0; border:1.5px solid #ccc; border-radius:999px; background:var(--paper); font:inherit; font-size:16px; color:var(--mute); cursor:pointer; }
+  .f-sort button[aria-selected="true"] { border-color:var(--ink); background:var(--ink); color:#fff; }
+  .f-list { display:flex; flex-direction:column; gap:6px; max-height:48dvh; overflow-y:auto; }
+  .f-row { display:flex; gap:10px; align-items:center; padding:6px 8px; border:1.5px solid #ddd; border-radius:12px; background:var(--paper); font:inherit; text-align:left; color:var(--ink); cursor:pointer; }
+  .f-row.on { border-color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--ink); background:#fff; }
+  .f-thumb { flex:none; width:56px; height:56px; border-radius:8px; overflow:hidden; background:#fff; display:flex; } .f-thumb img { width:100%; height:100%; object-fit:contain; }
+  .f-rb { display:flex; flex-direction:column; min-width:0; gap:1px; }
+  .f-rn { font-size:15px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:keep-all; }
+  .f-rp b { font-size:18px; } .f-rp em { font-style:normal; font-size:13px; margin-left:6px; padding:1px 6px; border-radius:999px; background:#fff3bf; }
+  .f-rs { font-size:13px; color:var(--mute); }
   .cf-img { aspect-ratio:1; max-height:38dvh; margin:0 auto; display:flex; align-items:center; justify-content:center; background:#fff; border-radius:12px; overflow:hidden; }
   .cf-img img { width:100%; height:100%; object-fit:contain; }
   .cf-name { font-size:18px; line-height:1.35; text-align:center; word-break:keep-all; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
@@ -517,33 +527,36 @@
     wakeSwing();
   });
 
-  // ── voice: recorded Typecast clips (캐스팅 다은) in voices/, plus a small "뿅" chime ──
-  const VOICES = {
-    save: ['nudge-1', 'nudge-3', 'nudge-6', 'nudge-4'], // 잘하고 있어 · 페이스 좋아 · …
-    miss: ['skip-5'], fanfare: ['done-1'], target: ['target-1'],
-    keep: ['target-5'], buy: ['target-6'],
-  };
+  // ── 효과음: 녹음 파일 없이 브라우저(Web Audio)에서 바로 만들어요 ──
+  // coin: 아꼈어 · fanfare: 빵빠레 · goal: 목표 달성 · miss: 못 아꼈어 · jingle: 세이프박스 저금 · buy/keep: 마지막 선택
   const soundOn = () => state.sound !== false;
-  let clip = null; const lastPick = {};
-  function say(kind) {
-    if (!soundOn()) return;
-    const list = VOICES[kind]; let i = Math.floor(Math.random() * list.length);
-    if (list.length > 1 && i === lastPick[kind]) i = (i + 1) % list.length;
-    lastPick[kind] = i;
-    try { clip && clip.pause(); clip = new Audio(`voices/${list[i]}.m4a`); clip.play().catch(() => {}); } catch (e) {}
-  }
   let actx = null;
-  function boing() {
-    if (!soundOn()) return;
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(1320, t + .12);
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .24);
-    } catch (e) {}
+  const ac = () => { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; };
+  // 음 하나: 시작(초 뒤) · 높이(Hz) · 길이 · 파형 · 크기 · 끝 높이(미끄러짐)
+  function tone(at, f, dur, type = 'square', vol = .12, f2 = 0) {
+    const c = ac(), t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
   }
+  const SFX = {
+    coin: () => { tone(0, 988, .08, 'square', .09); tone(.07, 1319, .32, 'square', .09); },          // 띠링
+    jingle: () => [0, .09, .17, .24, .3].forEach((t, k) => { tone(t, 1568 + k * 90, .09, 'triangle', .1); tone(t + .04, 2093 + k * 60, .12, 'sine', .06); }), // 짤랑짤랑
+    miss: () => { tone(0, 392, .18, 'triangle', .12); tone(.16, 294, .32, 'triangle', .12, 247); },  // 뾰옹
+    fanfare: () => {                                                                                  // 빠-바-바-빠밤!
+      [[0, 523], [.13, 523], [.26, 523], [.39, 698]].forEach(([t, f]) => { tone(t, f, .12, 'sawtooth', .07); tone(t, f * 2, .12, 'square', .03); });
+      [698, 880, 1047].forEach(f => tone(.55, f, .7, 'sawtooth', .05));
+    },
+    goal: () => {                                                                                     // 더 긴 빵빠레 + 반짝
+      [[0, 523], [.15, 659], [.3, 784], [.45, 1047], [.62, 784], [.75, 1047]].forEach(([t, f]) => { tone(t, f, .14, 'sawtooth', .07); tone(t, f / 2, .14, 'square', .03); });
+      [523, 659, 784, 1047].forEach(f => tone(.92, f, 1.1, 'sawtooth', .04));
+      [0, .08, .16, .24].forEach((t, k) => tone(1.2 + t, 2093 + k * 260, .2, 'sine', .05));
+    },
+    buy: () => { SFX.coin(); setTimeout(SFX.jingle, 260); },                                         // 띠링 + 짤랑
+    pop: () => tone(0, 660, .22, 'triangle', .16, 1320),                                            // 뿅 (두 번째 질문)
+    keep: () => [659, 784, 988, 1319].forEach((f, k) => tone(k * .1, f, .45, 'sine', .09)),          // 반짝 아르페지오
+  };
+  function sfx(kind) { if (!soundOn()) return; try { SFX[kind](); } catch (e) {} }
 
   // black-and-white confetti burst from both bottom corners onto a canvas; returns stop()
   function confetti(cv) {
@@ -646,7 +659,7 @@
     if (m) return `오늘 ${m[1]}값${a} 아꼈어?`;
     m = n.match(/^(.+?)\s*안\s*(타|먹|하|시키|가)(기)?$/);
     if (m) return `오늘 ${m[1]}${a} 참았어?`;
-    return `오늘 ‘${n}’ 지켰어?${amount ? ` (${won(amount)})` : ''}`;
+    return `오늘 ‘${n}’${a} 아꼈어?`;
   }
 
   // ── 맥 검색 서버(mac-bridge) ──
@@ -860,7 +873,7 @@
       state.locks = state.locks || [];
       state.locks.push({ id: uid(), date: today(), amount });
       if (!save()) { state.locks.pop(); return; }
-      el.remove(); render(); boing();
+      el.remove(); render(); sfx(amount >= 10000 ? 'fanfare' : 'jingle'); // 많이(1만 원 이상) 저금하면 빵빠레
       toast(`${won(amount)}을 진짜로 묶었어요`);
     });
     el.querySelector('[data-yes]').focus();
@@ -959,7 +972,7 @@
       state.extras.push({ id: uid(), date: today(), name, amount: extraDraft.amount, t: Date.now() });
       save(); toast(`+${won(extraDraft.amount)} 굴비에 한 걸음!`);
       extraOpen = false; extraDraft = { name: '', amount: 0 }; render();
-      showLock(); boing(); setTimeout(() => say('save'), 150);
+      showLock(); sfx('coin');
       afterSaving(prev);
     });
   }
@@ -1008,9 +1021,8 @@
     });
   }
 
-  // 굴비 달기: 물건 이름을 적으면 맥이 쿠팡·네이버를 실시간으로 찾아 가장 싼 것부터 '이 상품이 맞나요?'로 하나씩 물어봐요.
-  // 두 번 아니면 '직접 찾아보기' → 찾은 링크를 붙이면 사진·이름·가격을 읽어 와서 다시 확인. 직접 작성하기도 있어요.
-  const MAX_ASK = 2;
+  // 굴비 달기: 물건 이름을 적으면 맥이 쿠팡·네이버를 실시간으로 찾아 상위 5개를 정확도순·최저가순 목록으로 보여 줘요.
+  // 목록에 없으면 '직접 찾아보기' → 찾은 링크를 붙이면 사진·이름·가격을 읽어 와서 다시 확인. 직접 작성하기도 있어요.
   async function findGulbi(q) {
     await bridgeReady;
     if (bridge.url) return bridgeFetch(`/find?q=${encodeURIComponent(q)}`, 90000);
@@ -1019,7 +1031,7 @@
   function openHangPick() {
     const el = document.createElement('div');
     el.className = 'fanfare';
-    let q = draft.name || '', found = null, i = 0, asked = 0, cand = null, fromLink = false, note = '', linkVal = '', stepTimer = 0;
+    let sortBy = 'acc', q = draft.name || '', found = null, i = 0, asked = 0, cand = null, fromLink = false, note = '', linkVal = '', stepTimer = 0;
     const same = (a, b) => !!(a && b && a.link === b.link);
     const capOf = name => (String(name).match(/\d+(?:\.\d+)?\s?(GB|TB)/i) || [''])[0].replace(/\s/g, '').toUpperCase();
     // 자린고비는 모으는 앱이라 칩은 '같은 물건인지'만: 가격이 갈리는 용량 하나만 보여요.
@@ -1061,6 +1073,25 @@
           <div class="choices"><button class="btn crayon alt" data-cfno>${icon('x')}아니에요</button><button class="btn ink" data-cfok>${icon('check')}맞아요, 걸기</button></div>
           <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button><button class="undo" data-no>닫기</button></div>`);
       },
+      // 찾은 후보 상위 5개: 정확도순(같은 모델 먼저) 또는 최저가순으로 보고 하나 골라요.
+      list: () => {
+        const top = (found?.items || []).slice(0, 5);
+        const low = Math.min(...top.filter(it => it.price).map(it => it.price));
+        const rows = sortBy === 'price' ? [...top].sort((a, b) => (a.price || 1e12) - (b.price || 1e12)) : top;
+        const sel = rows.find(it => same(it, cand)) || null;
+        return sheet('이 상품이 맞나요?', `
+          <p class="t">이 중에 있나요?</p>
+          <p class="s f-sub">‘${esc(q)}’를 쿠팡·네이버에서 찾은 상위 ${top.length}개예요.</p>
+          <div class="f-sort" role="tablist"><button role="tab" data-sort="acc" aria-selected="${sortBy === 'acc'}">정확도순</button><button role="tab" data-sort="price" aria-selected="${sortBy === 'price'}">최저가순</button></div>
+          <div class="f-list">${rows.map(it => `<button class="f-row${same(it, cand) ? ' on' : ''}" data-row="${top.indexOf(it)}" aria-pressed="${same(it, cand)}">
+            <span class="f-thumb"><img src="${esc(it.image || DEFAULT_PHOTO)}" alt="" referrerpolicy="no-referrer"></span>
+            <span class="f-rb"><span class="f-rn">${esc(baseName(it.name))}</span>
+              <span class="f-rp"><b>${it.price ? won(it.price) : '가격 모름'}</b>${it.price === low ? '<em>최저가</em>' : ''}</span>
+              <span class="f-rs">${esc(srcName(it))}${capOf(it.name) ? ` · ${esc(capOf(it.name))}` : ''}</span></span></button>`).join('')}</div>
+          ${sel && safeLink(sel.link) ? `<a class="f-go" href="${esc(safeLink(sel.link))}" target="_blank" rel="noopener noreferrer">${icon('link')}고른 상품 ${esc(srcName(sel))}에서 보기</a>` : ''}
+          <div class="choices"><button class="btn crayon alt" data-none>여기 없어요</button><button class="btn ink" data-pickok ${sel ? '' : 'disabled'}>${icon('check')}${sel ? '이걸로 걸기' : '하나 골라 주세요'}</button></div>
+          <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button><button class="undo" data-no>닫기</button></div>`);
+      },
       manual: () => {
         const e = encodeURIComponent(q);
         return sheet('직접 찾아보기', `
@@ -1089,20 +1120,14 @@
     };
     // 결과가 너무 빨리 와도 찾는 과정은 3초쯤 보여 줘요(쿠팡 → 네이버 → 가격 비교).
     const atLeast = (pr, ms) => Promise.all([pr, new Promise(r => setTimeout(r, ms))]).then(([v]) => v);
-    const nextCand = () => {
-      const items = found?.items || [];
-      while (i < items.length && same(items[i], cand)) i++;
-      if (asked >= MAX_ASK || i >= items.length) { note = '찾는 상품이 아니었네요.'; return show('manual'); }
-      cand = items[i]; fromLink = false; asked++; show('ask');
-    };
     const doFind = async () => {
       q = el.querySelector('#sQ').value.trim();
       if (!q) return el.querySelector('#sQ').focus();
       steps(['쿠팡에서 찾는 중…', '네이버 쇼핑에서 찾는 중…', '같은 상품끼리 가격 비교하는 중…']);
       const d = await atLeast(findGulbi(q), 2000);
       if (!el.isConnected || view !== 'finding') return;
-      found = d?.ok ? d : null; i = 0; asked = 0;
-      if (found) return nextCand();
+      found = d?.ok ? d : null; i = 0; asked = 0; cand = null; sortBy = 'acc';
+      if (found) { cand = found.items[0]; return show('list'); }
       note = busyMsg(d?.reason) ? busyMsg(d.reason) + ' 아래 예시로 걸거나 직접 찾아봐도 돼요.'
         : d?.reason === 'captcha' ? '쇼핑몰이 보안 확인을 요청해서 못 찾았어요(맥의 브라우저에서 직접 풀 수 있어요).'
         : d?.reason === 'no-bridge' ? '맥 검색 서버가 꺼져 있어서 자동으로 못 찾아요.'
@@ -1164,14 +1189,16 @@
         draft.photo = w.photo; draft.name = w.name.trim(); draft.price = w.price;
         return done('굴비를 달았어요');
       }
+      const so = e.target.closest('[data-sort]');
+      if (so) { sortBy = so.dataset.sort; return show('list'); }
+      const row = e.target.closest('[data-row]');
+      if (row) { cand = found.items[+row.dataset.row]; fromLink = false; return show('list'); }
+      if (e.target.closest('[data-none]')) { note = '찾는 상품이 목록에 없었네요.'; return show('manual'); }
       if (e.target.closest('[data-cfno]')) {
         if (fromLink) { note = '다른 링크를 붙여 주세요.'; linkVal = ''; return show('manual'); }
-        i++;
-        if (asked >= MAX_ASK || i >= (found?.items || []).length) { note = '찾는 상품이 아니었네요.'; return show('manual'); }
-        steps(['다시 찾아볼게요…']);
-        return setTimeout(() => { if (el.isConnected && view === 'finding') nextCand(); }, 1100);
+        return show('list');
       }
-      if (e.target.closest('[data-cfok]')) {
+      if (e.target.closest('[data-cfok]') || (cand && e.target.closest('[data-pickok]'))) {
         // '이름, 색상, 모델' · '본품 + 구성품' 은 앞부분만 이름으로
         let name = cand.name.split(/,\s|\s\+\s|\s\/\s/)[0].trim();
         // 용량(256GB 등)은 잘려도 이름에 남겨요: 최저가를 찾을 때 같은 용량끼리 비교하게
@@ -1327,7 +1354,7 @@
     const close = () => { stop(); el.remove(); };
     el.querySelector('button').addEventListener('click', close);
     el.addEventListener('click', e => { if (e.target === el) close(); });
-    say('fanfare');
+    sfx('fanfare');
   }
 
   // ── goal reached: count up, stamp, then ask once more "진짜 살 거야?" ──
@@ -1484,7 +1511,7 @@
       if (p < 1) return requestAnimationFrame(step);
       el.querySelector('#gdStamp').classList.add('on');
       stop = confetti(el.querySelector('canvas'));
-      say('target');
+      sfx('goal');
     })(t0);
     el.querySelector('#gdNext').addEventListener('click', () => { stop(); el.remove(); openDecide(); });
   }
@@ -1556,7 +1583,7 @@
       ask('질문 2 / 2 · 산다고 고른 뒤', '이걸 위해 모은 돈과 기다린 시간을 생각해도, 사고 싶은가요?',
         n ? `${won(g.price)} = ${state.habits.length > 1 ? '하루치' : esc(h.name)} <b>${n.toLocaleString('ko-KR')}${timesUnit()}</b> 참은 돈` : `${won(g.price)}을 모은 시간`,
         [['buy', '그래도 산다'], ['keep', '안 살래']]);
-      boing();
+      sfx('pop');
     };
     $d('#dChoices').addEventListener('click', e => {
       const b = e.target.closest('[data-pick]'); if (!b) return;
@@ -1566,14 +1593,14 @@
       if (k === 'buy') {
         stop = confetti($d('canvas'));
         finish('buy', '샀다!', `<b>${m}, 정말 잘 모았어요!</b>${ef ? `${esc(ef)}을 참아서 만든 돈이에요. ` : ''}두 번 물어도 갖고 싶다면 충분히 생각한 선택이니까, 기분 좋게 사요. 참은 시간만큼 더 소중해질 거예요.`);
-        return say('buy');
+        return sfx('buy');
       }
       if (k === 'keep') {
         finish('keep', '안 샀다!', `<b>모은 것도, 안 산 것도 대단해요</b>${m}을 모은 끈기로 마지막까지 한 번 더 생각했네요. 모은 ${m}은 그대로 남아요. 다음엔 어떤 굴비를 걸어 볼까요?`);
-        return say('keep');
+        return sfx('keep');
       }
       finish('cooled', '마음이 바뀌었네요', `<b>그래도 ${m}을 모은 건 그대로예요</b>갖고 싶은 마음은 변해도${ef ? `, ${esc(ef)}을 참은 건 남아요` : ', 참은 시간은 남아요'}. 그 돈으로 진짜 갖고 싶은 다음 굴비를 걸어요.`);
-      say('keep');
+      sfx('keep');
     });
     ask1();
   }
@@ -1910,8 +1937,8 @@
       </div>
       <div class="section-title">${icon('trumpet')}소리</div>
       <div class="card crayon alt">
-        <button class="btn ${soundOn() ? 'ink' : 'crayon'}" id="soundBtn" style="width:100%">${soundOn() ? '목소리 켜짐' : '목소리 꺼짐'}</button>
-        <p class="note">‘아꼈어’를 누르거나 빵빠레가 터질 때 응원 목소리가 나와요.<br>목소리: AI 가상 성우 서비스 타입캐스트(https://typecast.ai) · 캐스팅 다은</p>
+        <button class="btn ${soundOn() ? 'ink' : 'crayon'}" id="soundBtn" style="width:100%">${soundOn() ? '효과음 켜짐' : '효과음 꺼짐'}</button>
+        <p class="note">‘아꼈어’를 누르면 동전 소리, 많이 아끼거나 저금하면 빵빠레가 울려요.</p>
       </div>
       <div class="section-title">${icon('search')}맥 검색 서버</div>
       <div class="card crayon">
@@ -1943,7 +1970,7 @@
     });
     document.getElementById('soundBtn').addEventListener('click', () => {
       state.sound = !soundOn(); save(); renderEdit();
-      if (soundOn()) say('save');
+      if (soundOn()) sfx('coin');
     });
     document.getElementById('logoutBtn').addEventListener('click', () => {
       delete state.user; save(); go('login');
@@ -1997,8 +2024,8 @@
       state.logs[d][h.id] = { s: savedIt, a: h.amount, t: Date.now() };
       save(); render();
       toast(savedIt ? `+${won(h.amount)} 굴비에 한 걸음!` : '내일은 꼭 아껴 봐요');
-      if (savedIt) { showLock(); boing(); setTimeout(() => say('save'), 150); afterSaving(prev); }
-      else say('miss');
+      if (savedIt) { showLock(); sfx('coin'); afterSaving(prev); }
+      else sfx('miss');
     }
     if (t.dataset.undo) {
       delete state.logs[d][t.dataset.undo];
