@@ -188,6 +188,8 @@
   .pick-sheet .w-photo { min-height:120px; } .pick-sheet .w-photo img { max-height:22vh; mix-blend-mode:multiply; }
   .pick-sheet .w-l { font-size:17px; font-weight:700; margin:2px 4px -4px; }
   .pick-sheet { display:flex; flex-direction:column; gap:10px; text-align:left !important; }
+  .sheet-x { position:absolute; top:8px; right:8px; z-index:2; width:40px; height:40px; display:flex; align-items:center; justify-content:center; border:none; background:none; color:var(--ink); cursor:pointer; padding:0; }
+  .sheet-x .ico { width:26px; height:26px; }
   .pick-sheet .t { font-size:26px; font-weight:700; text-align:center; } .pick-sheet .s { font-size:17px; color:var(--mute); word-break:keep-all; }
   .pick-sheet .btn { width:100%; }
   /* 굴비 고르기 줄 */
@@ -1046,7 +1048,7 @@
     const specOf = it => { const cap = capOf(it.name); return cap ? [cap] : []; };
     const baseName = n => String(n).split(/,\s|\s\[/)[0].trim();
     const srcName = it => it.src === 'naver' ? '네이버 쇼핑' : it.src === 'coupang' ? '쿠팡' : (it.mall || '판매처');
-    const sheet = (label, body) => `<div class="card crayon thick pick-sheet find-sheet" role="dialog" aria-modal="true" aria-label="${label}">${body}</div>`;
+    const sheet = (label, body) => `<div class="card crayon thick pick-sheet find-sheet" role="dialog" aria-modal="true" aria-label="${label}"><button class="sheet-x" data-no aria-label="닫기">${icon('x')}</button>${body}</div>`;
     const views = {
       search: () => sheet('굴비 달기', `
         <p class="t">굴비 달기</p>
@@ -1054,7 +1056,7 @@
         <form class="s-form" data-sform><div class="input crayon"><input id="sQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="예: 에어팟 맥스 2" maxlength="60" value="${esc(q)}"></div>
           <button class="btn ink" type="submit">${icon('search')}찾기</button></form>
         ${note ? `<p class="f-note">${esc(note)}</p>` : ''}
-        <div class="s-alt"><button class="undo" data-tolink>링크 붙여넣기</button><button class="undo" data-direct>직접 작성하기</button><button class="undo" data-no>닫기</button></div>`),
+        <div class="s-alt"><button class="undo" data-tolink>링크 붙여넣기</button><button class="undo" data-direct>직접 작성하기</button></div>`),
       finding: (msg) => sheet('찾는 중', `
         <p class="t">‘${esc(q)}’</p>
         <div class="f-wait"><span class="spin big"></span><p id="fStep">${esc(msg)}</p></div>`),
@@ -1078,7 +1080,7 @@
           <p class="cf-price">${it.price ? won(it.price) : '가격은 직접 적어 주세요'}<span class="s-mall"> · ${esc(srcName(it))}${it.mall && !/^(쿠팡|네이버 가격비교|네이버 쇼핑)$/.test(it.mall) ? ` (${esc(it.mall)})` : ''}</span></p>
           ${safeLink(it.link) ? `<a class="f-go" href="${esc(safeLink(it.link))}" target="_blank" rel="noopener noreferrer">${icon('link')}${esc(srcName(it))}에서 상품 보러 가기</a>` : ''}
           <div class="choices"><button class="btn crayon alt" data-cfno>${icon('x')}아니에요</button><button class="btn ink" data-cfok>${icon('check')}맞아요, 걸기</button></div>
-          <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button><button class="undo" data-no>닫기</button></div>`);
+          <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button></div>`);
       },
       // 찾은 후보 상위 5개: 정확도순(같은 모델 먼저) 또는 최저가순으로 보고 하나 골라요.
       list: () => {
@@ -1097,18 +1099,18 @@
               <span class="f-rs">${esc(srcName(it))}${capOf(it.name) ? ` · ${esc(capOf(it.name))}` : ''}</span></span></button>`).join('')}</div>
           ${sel && safeLink(sel.link) ? `<a class="f-go" href="${esc(safeLink(sel.link))}" target="_blank" rel="noopener noreferrer">${icon('link')}고른 상품 ${esc(srcName(sel))}에서 보기</a>` : ''}
           <div class="choices"><button class="btn crayon alt" data-none>여기 없어요</button><button class="btn ink" data-pickok ${sel ? '' : 'disabled'}>${icon('check')}${sel ? '이걸로 걸기' : '하나 골라 주세요'}</button></div>
-          <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button><button class="undo" data-no>닫기</button></div>`);
+          <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button></div>`);
       },
       manual: () => {
         const e = encodeURIComponent(q);
         return sheet('직접 찾아보기', `
           <p class="t">${/시연 중|많아요|20초/.test(note) ? '잠깐만요!' : '직접 찾아봐 주세요'}</p>
           <p class="s f-sub">${esc(note || '찾는 상품이 아니었네요.')}</p>
-          <ol class="f-steps"><li>쿠팡이나 네이버에서 상품을 찾아요.</li><li>상품 페이지에서 ‘공유 → 링크 복사’⁠를 눌러요.</li><li>아래에 붙여 주시면 사진·이름·가격을 확인해 볼게요.</li></ol>
+          <ol class="f-steps"><li>쿠팡이나 네이버에서 상품을 찾아요.</li><li>상품 페이지에서 <span class="nb">‘공유 → 링크 복사’를</span> 눌러요.</li><li>아래에 붙여 주시면 사진·이름·가격을 확인해 볼게요.</li></ol>
           ${q ? `<div class="choices f-open"><a class="btn crayon" href="https://www.coupang.com/np/search?q=${e}" target="_blank" rel="noopener noreferrer">${icon('link')}쿠팡에서 찾기</a><a class="btn crayon alt" href="https://search.shopping.naver.com/search/all?query=${e}" target="_blank" rel="noopener noreferrer">${icon('link')}네이버에서 찾기</a></div>` : ''}
           <div class="s-form"><div class="input crayon alt"><input id="cpIn" inputmode="url" enterkeyhint="go" placeholder="https://…" value="${esc(linkVal)}"></div>
             <button class="btn ink" data-fetch>${icon('check')}확인해 보기</button></div>
-          <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button><button class="undo" data-direct>직접 작성하기</button><button class="undo" data-no>닫기</button></div>`);
+          <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button><button class="undo" data-direct>직접 작성하기</button></div>`);
       },
     };
     let view = 'search';
@@ -1152,7 +1154,7 @@
     };
     // 직접 작성하기: 사진 · 이름 · 가격을 한 번에
     const w = { photo: draft.photo, name: draft.name || '', price: draft.price || '' };
-    const writeView = (err = '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="직접 작성하기">
+    const writeView = (err = '') => `<div class="card crayon thick pick-sheet" role="dialog" aria-modal="true" aria-label="직접 작성하기"><button class="sheet-x" data-no aria-label="닫기">${icon('x')}</button>
       <p class="t">직접 작성하기</p>
       <label class="upload crayon alt w-photo" for="wPhoto">${w.photo ? `<img src="${esc(w.photo)}" alt="선택한 사진">` : `${icon('camera')}<span>사진 올리기 (선택)</span>`}</label>
       <input id="wPhoto" type="file" accept="image/*" class="hidden">
