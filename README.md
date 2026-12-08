@@ -70,3 +70,7 @@ GitHub에서 `index.html`을 열고 연필(✏️) 버튼으로 고친 뒤 **Com
 
 - 발표용 예시 그룹 바꾸기: `sampleGroup` 부분의 그룹 이름, 목표 금액, 친구 이름과 금액을 고치면 돼요.
 - 빵빠레 기준 바꾸기: `checkFanfare` 안의 `goal * 5`에서 5를 바꾸면 돼요.
+
+## 굴비 위젯 (맥)
+
+노트북 화면에 갖고 싶은 물건을 밧줄에 매달아 두는 위젯은 `mac-gulbi/` 에 있어요. `cd mac-gulbi && ./build.sh --run` 으로 실행해요. 자세한 건 `mac-gulbi/README.md`.
