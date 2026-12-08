@@ -1273,23 +1273,22 @@
         <button class="iconbtn" data-go="${mode === 'group' ? (state.habits.length ? 'groupEdit' : 'group') : state.habits.length ? 'edit' : 'home'}">${icon('back')}뒤로</button>
       </div>
       <h2 class="screen-title">아낄 소비 정하기</h2>
-      <p class="lead">${mode === 'group' ? `‘${esc(state.group?.name || '그룹')}’ 그룹을 위해` : `‘${esc(state.goal?.name || '내 굴비')}’⁠를 위해`} 아낄 행동과 한 번에 아끼는 금액만 적어 주세요.</p>
       <div class="field">
-        <label for="nameIn">아낄 행동</label>
+        <label for="nameIn">아낄 것</label>
         <div class="input crayon"><input id="nameIn" placeholder="커피 안 사기" value="${esc(draft.name)}" maxlength="20"></div>
       </div>
       <div class="field">
-        <label for="amtIn">한 번에 아끼는 금액</label>
+        <label for="amtIn">매일 아낄 금액</label>
         <div class="input crayon alt"><input id="amtIn" inputmode="numeric" placeholder="3,000" value="${draft.amount ? Number(draft.amount).toLocaleString('ko-KR') : ''}"><span class="unit">원</span></div>
       </div>
-      <p class="note" id="preview">${draft.name ? `매일 이렇게 물어볼게요: “${esc(question(draft.name))}”` : '비워 두고 저장하면 ‘커피 안 사기 · 3,000원’⁠으로 시작해요.'}</p>
+      <p class="note" id="preview">${draft.name ? `매일 이렇게 물어볼게요: “${esc(question(draft.name))}”` : ''}</p>
       <button class="btn ink" id="saveHabit" style="width:100%;margin-top:16px">${icon('check')}저장</button>
       ${h ? `<button class="btn crayon alt" id="delHabit" style="width:100%;margin-top:12px">${icon('trash')}이 항목 지우기</button>` : ''}
     `;
     const nameIn = document.getElementById('nameIn'), amtIn = document.getElementById('amtIn'), pv = document.getElementById('preview');
     nameIn.addEventListener('input', () => {
       draft.name = nameIn.value;
-      pv.textContent = draft.name.trim() ? `매일 이렇게 물어볼게요: “${question(draft.name)}”` : '비워 두고 저장하면 ‘커피 안 사기 · 3,000원’⁠으로 시작해요.';
+      pv.textContent = draft.name.trim() ? `매일 이렇게 물어볼게요: “${question(draft.name)}”` : '';
     });
     amtIn.addEventListener('input', () => {
       draft.amount = digits(amtIn.value);
@@ -1889,7 +1888,7 @@
       ${g ? `<div class="section-title">${icon('coin')}이 그룹에서 아낄 소비</div>
       ${state.habits.map(h => `
         <div class="habit crayon alt">
-          <div class="grow"><div class="name">${esc(h.name)}</div><div class="amt">한 번에 ${won(h.amount)}</div></div>
+          <div class="grow"><div class="name">${esc(h.name)}</div><div class="amt">매일 ${won(h.amount)}</div></div>
           <button class="iconbtn" data-habit="${h.id}">${icon('pencil')}</button>
         </div>`).join('')}
       <button class="btn crayon" data-habit="" style="width:100%;margin-bottom:18px">${icon('plus')}아낄 소비 추가</button>` : ''}
@@ -1939,7 +1938,7 @@
       <div class="section-title">${icon('coin')}이 굴비를 위해 아낄 소비</div>
       ${state.habits.map(h => `
         <div class="habit crayon alt">
-          <div class="grow"><div class="name">${esc(h.name)}</div><div class="amt">한 번에 ${won(h.amount)}</div></div>
+          <div class="grow"><div class="name">${esc(h.name)}</div><div class="amt">매일 ${won(h.amount)}</div></div>
           <button class="iconbtn" data-habit="${h.id}">${icon('pencil')}</button>
         </div>`).join('')}
       <button class="btn crayon" data-habit="" style="width:100%">${icon('plus')}아낄 소비 추가</button>
