@@ -135,7 +135,7 @@
   .banner .b-art { flex:none; width:118px; height:auto; overflow:visible; }
   .banner .b-art text { font-family:'Gaegu', sans-serif; font-weight:700; fill:var(--ink); }
   .banner .b-tag { align-self:flex-start; font-size:14px; font-weight:700; background:var(--ink); color:var(--paper); padding:1px 8px; border-radius:4px; }
-  .banner .b-main { font-size:clamp(16px, 5.4vw, 22px); font-weight:700; margin-top:4px; white-space:nowrap; }
+  .banner .b-main { font-size:clamp(16px, 5.4vw, 22px); font-weight:700; white-space:nowrap; }
   .banner .b-prod { font-size:18px; word-break:keep-all; }
   .banner .b-rate { font-size:18px; } .banner .b-rate b { font-size:24px; } .banner small { color:var(--mute); font-size:15px; display:inline-block; }
   .banner .b-src { font-size:clamp(11px, 3.4vw, 13px); color:var(--mute); margin-top:4px; word-break:keep-all; }
@@ -952,7 +952,6 @@
     const it = savings.items[savingsIdx % savings.items.length]; if (!it) return '';
     const real = savings.ok;
     return `<a id="savingsBanner" class="banner crayon alt" href="https://finlife.fss.or.kr" target="_blank" rel="noopener">
-      <span class="b-tag">${real ? '적금 추천' : '적금 추천(예시)'}</span>
       <span class="b-main">모은 돈, 적금으로 굴려 볼까요?</span>
       <span class="b-row"><span class="b-txt">
         <span class="b-prod">${esc(it.bank)}<br>${esc(it.name)}</span>
