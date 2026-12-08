@@ -300,7 +300,7 @@
   .habit .grow { flex:1; }
   .note { font-size:16px; color:var(--mute); margin:6px 6px 0; word-break:keep-all; }
   .card { padding:14px 16px; margin-bottom:12px; }
-  .toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); background:var(--ink); color:var(--paper); padding:10px 18px; border-radius:255px 18px 225px 18px / 18px 225px 18px 255px; font-size:19px; z-index:60; white-space:nowrap; transition:opacity .3s; }
+  .toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); background:var(--ink); color:var(--paper); padding:10px 18px; border-radius:255px 18px 225px 18px / 18px 225px 18px 255px; font-size:19px; z-index:60; white-space:pre; text-align:center; line-height:1.35; transition:opacity .3s; }
 
   /* bottom tabs: 내 굴비 / 그룹 굴비 */
   .app { padding-bottom:calc(110px + env(safe-area-inset-bottom, 0px)); }
@@ -1837,7 +1837,7 @@
       const a = m.habit?.amount || 3000;
       m.today = { date: today(), s: true, a }; m.saved += a; save();
       if (screen === 'group') renderGroup();
-      toast(`${m.name}: 콕 받고 아꼈어! +${won(a)}`);
+      toast(`내가 콕! 찌른 ${m.name}님이\n오늘 절약에 성공했어요.`, 3000);
     }, 2500);
   }
 
@@ -2098,10 +2098,10 @@
     askConfirm('처음으로 돌아갈까요?', '내 굴비와 그룹 굴비 기록이 모두 지워지고, 되돌릴 수 없어요.', '처음으로', reset);
   }
   document.addEventListener('click', e => { if (e.target.closest('[data-restart]')) restart(); });
-  function toast(msg) {
+  function toast(msg, ms = 2000) {
     const el = document.getElementById('toast');
     el.textContent = msg; el.classList.remove('hidden');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
   }
 
   // ── daily reminder (fires while the app is open) ──
