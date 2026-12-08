@@ -232,7 +232,7 @@
   .find-sheet { width:min(94vw, 460px); max-height:92dvh; overflow:auto; gap:10px; }
   .find-sheet .s-form .btn { gap:4px; font-size:19px; }
   .f-wait { display:flex; flex-direction:column; align-items:center; gap:14px; padding:46px 0 40px; }
-  .f-wait p { font-size:20px; font-weight:700; text-align:center; }
+  .f-wait p { font-size:20px; font-weight:700; text-align:center; white-space:pre-line; }
   .spin.big { width:44px; height:44px; border-width:5px; margin:0; }
   .cf-img { position:relative; }
   .f-badge { position:absolute; left:8px; top:8px; background:var(--ink); color:var(--paper); font-size:15px; font-weight:700; padding:3px 10px; border-radius:255px 18px 225px 18px / 18px 225px 18px 255px; z-index:1; }
@@ -1090,7 +1090,6 @@
         const sel = rows.find(it => same(it, cand)) || null;
         return sheet('이 상품이 맞나요?', `
           <p class="t">이 중에 있나요?</p>
-          <p class="s f-sub">‘${esc(q)}’⁠를 쿠팡·네이버에서 찾은 상위 ${top.length}개예요.</p>
           <div class="f-sort" role="tablist"><button role="tab" data-sort="acc" aria-selected="${sortBy === 'acc'}">정확도순</button><button role="tab" data-sort="price" aria-selected="${sortBy === 'price'}">최저가순</button></div>
           <div class="f-list">${rows.map(it => `<button class="f-row${same(it, cand) ? ' on' : ''}" data-row="${top.indexOf(it)}" aria-pressed="${same(it, cand)}">
             <span class="f-thumb"><img src="${esc(it.image || DEFAULT_PHOTO)}" alt="" referrerpolicy="no-referrer"></span>
@@ -1098,8 +1097,7 @@
               <span class="f-rp"><b>${it.price ? won(it.price) : '가격 모름'}</b>${it.price === low ? '<em>최저가</em>' : ''}</span>
               <span class="f-rs">${esc(srcName(it))}${capOf(it.name) ? ` · ${esc(capOf(it.name))}` : ''}</span></span></button>`).join('')}</div>
           ${sel && safeLink(sel.link) ? `<a class="f-go" href="${esc(safeLink(sel.link))}" target="_blank" rel="noopener noreferrer">${icon('link')}고른 상품 ${esc(srcName(sel))}에서 보기</a>` : ''}
-          <div class="choices"><button class="btn crayon alt" data-none>여기 없어요</button><button class="btn ink" data-pickok ${sel ? '' : 'disabled'}>${icon('check')}${sel ? '이걸로 걸기' : '하나 골라 주세요'}</button></div>
-          <div class="s-alt"><button class="undo" data-tosearch>다시 검색</button></div>`);
+          <div class="choices"><button class="btn crayon alt" data-tosearch>${icon('search')}다시 검색하기</button><button class="btn ink" data-pickok ${sel ? '' : 'disabled'}>${icon('check')}${sel ? '이걸로 걸기' : '하나 골라 주세요'}</button></div>`);
       },
       manual: () => {
         const e = encodeURIComponent(q);
@@ -1124,7 +1122,7 @@
     // 단계 글자를 차례로 보여 주고, 6초가 넘게 걸리면 '실제로 찾고 있어요'로 안심시켜요.
     const steps = list => {
       let k = 0; show('finding', list[0]);
-      stepTimer = setInterval(() => { k++; const p = el.querySelector('#fStep'); if (p) p.textContent = k < list.length ? list[k] : k >= list.length + 3 ? '실제로 찾고 있어요. 조금만 기다려 주세요…' : list[list.length - 1]; }, 650);
+      stepTimer = setInterval(() => { k++; const p = el.querySelector('#fStep'); if (p) p.textContent = k < list.length ? list[k] : k >= list.length + 3 ? '실제로 찾고 있어요.\n조금만 기다려 주세요…' : list[list.length - 1]; }, 650);
     };
     // 결과가 너무 빨리 와도 찾는 과정은 3초쯤 보여 줘요(쿠팡 → 네이버 → 가격 비교).
     const atLeast = (pr, ms) => Promise.all([pr, new Promise(r => setTimeout(r, ms))]).then(([v]) => v);
@@ -1200,7 +1198,6 @@
       if (so) { sortBy = so.dataset.sort; return show('list'); }
       const row = e.target.closest('[data-row]');
       if (row) { cand = found.items[+row.dataset.row]; fromLink = false; return show('list'); }
-      if (e.target.closest('[data-none]')) { note = '찾는 상품이 목록에 없었네요.'; return show('manual'); }
       if (e.target.closest('[data-cfno]')) {
         if (fromLink) { note = '다른 링크를 붙여 주세요.'; linkVal = ''; return show('manual'); }
         return show('list');
