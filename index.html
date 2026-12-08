@@ -671,7 +671,7 @@
   // 그룹에서 '나'의 몫: 이 그룹 화면에서 아낀 돈만 (내 굴비와 따로 모여요)
   const myGroupSaved = () => total();
 
-  // "커피 안 사기" → "오늘 커피값 아꼈어?"
+  // "커피 안 사기" → "오늘 커피값 아꼈어?" · "커피 한 잔" → "오늘 커피 한 잔 아꼈어?"
   // amount를 주면 '오늘 커피값 3,000원 아꼈어?'처럼 금액까지 한 줄로
   function question(name, amount) {
     const n = name.trim(), a = amount ? ` ${won(amount)}` : '';
@@ -679,6 +679,8 @@
     if (m) return `오늘 ${m[1]}값${a} 아꼈어?`;
     m = n.match(/^(.+?)\s*안\s*(타|먹|하|시키|가)(기)?$/);
     if (m) return `오늘 ${m[1]}${a} 참았어?`;
+    // '커피 한 잔'처럼 물건 이름이면 따옴표 없이: '오늘 커피 한 잔 3,000원 아꼈어?'
+    if (!/기$/.test(n)) return `오늘 ${n}${a} 아꼈어?`;
     return `오늘 ‘${n}’${a} 아꼈어?`;
   }
 
@@ -1240,7 +1242,7 @@
     const b = meBox();
     PER.forEach(k => delete b[k]);
     Object.assign(b, { goal: { photo: SAMPLE_PHOTO, price: SAMPLE_PRICE, name: SAMPLE_NAME, link: SAMPLE_LINK },
-      habits: [{ id: 'coffee', name: '커피 안 사기', amount: 3000 }], logs: {}, extras: [], locks: [] });
+      habits: [{ id: 'coffee', name: '커피 한 잔', amount: 3000 }], logs: {}, extras: [], locks: [] });
     justHung = true;
     save(); toast('예시를 걸었어요'); go('home');
   }
@@ -1278,7 +1280,7 @@
       <h2 class="screen-title">아낄 소비 정하기</h2>
       <div class="field">
         <label for="nameIn">아낄 것</label>
-        <div class="input crayon"><input id="nameIn" placeholder="커피 안 사기" value="${esc(draft.name)}" maxlength="20"></div>
+        <div class="input crayon"><input id="nameIn" placeholder="커피 한 잔" value="${esc(draft.name)}" maxlength="20"></div>
       </div>
       <div class="field">
         <label for="amtIn">매일 아낄 금액</label>
@@ -1298,8 +1300,8 @@
       amtIn.value = draft.amount ? draft.amount.toLocaleString('ko-KR') : '';
     });
     document.getElementById('saveHabit').addEventListener('click', () => {
-      // 비워 두면 회색 예시(커피 안 사기 · 3,000원) 그대로 시작해요.
-      const name = draft.name.trim() || '커피 안 사기';
+      // 비워 두면 회색 예시(커피 한 잔 · 3,000원) 그대로 시작해요.
+      const name = draft.name.trim() || '커피 한 잔';
       if (!draft.amount) draft.amount = 3000;
       if (h) { h.name = name; h.amount = draft.amount; }
       else state.habits.push({ id: uid(), name, amount: draft.amount });
@@ -1647,7 +1649,7 @@
       members: [
         { id: 'jimin', name: '지민', saved: 84000, habit: { name: '배달 안 시키기', amount: 15000 }, today: { date: today(), s: true, a: 15000 } },
         { id: 'seojun', name: '서준', saved: 51000, habit: { name: '택시 안 타기', amount: 12000 } },
-        { id: 'harin', name: '하린', saved: 127000, habit: { name: '커피 안 사기', amount: 4500 } },
+        { id: 'harin', name: '하린', saved: 127000, habit: { name: '커피 한 잔', amount: 4500 } },
       ],
     };
     save(); toast('예시 그룹을 만들었어요'); go('group');
@@ -1861,7 +1863,7 @@
     el.querySelector('#addFriend').addEventListener('click', () => {
       const name = el.querySelector('#friendName').value.trim();
       if (!name) return toast('친구 이름을 적어 주세요.');
-      state.group.members.push({ id: uid(), name, saved: 0, habit: { name: '커피 안 사기', amount: 3000 } });
+      state.group.members.push({ id: uid(), name, saved: 0, habit: { name: '커피 한 잔', amount: 3000 } });
       save(); close(); renderGroup(); toast(`${name}님이 그룹에 들어왔어요`);
     });
   }
@@ -2122,7 +2124,7 @@
       else {
         const b = box();
         b.group = { name, price: Number(o.p) || 0, photo: DEFAULT_PHOTO, createdAt: today(), due: /^\d{4}-\d{2}-\d{2}$/.test(o.d || '') ? o.d : undefined,
-          members: [{ id: 'host', name: '초대한 친구', saved: 0, habit: { name: '커피 안 사기', amount: 3000 } }] };
+          members: [{ id: 'host', name: '초대한 친구', saved: 0, habit: { name: '커피 한 잔', amount: 3000 } }] };
         root.groups.push(b); root.curGroup = b.id;
       }
       save();
