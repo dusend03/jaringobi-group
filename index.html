@@ -1748,7 +1748,7 @@
     $app.classList.toggle('home', !!g);
     if (!g) {
       $app.innerHTML = `
-        <div class="bar"><div class="logo">${icon('group')}그룹 굴비</div><button class="iconbtn" data-restart>${icon('restart')}처음으로</button></div>
+        <div class="bar"><div class="logo">${icon('fish')}자린고비</div><button class="iconbtn" data-restart>${icon('restart')}처음으로</button></div>
         <div class="hang-empty">${hangHTML(DEFAULT_PHOTO, '')}</div>
         <p class="screen-title" style="text-align:center">친구와 같이 굴비 걸기</p>
         <p class="lead" style="text-align:center">공동 목표를 정하고, 각자 아낀 돈을 함께 모아요.</p>
@@ -1790,7 +1790,7 @@
     }).join('');
     $app.innerHTML = `
       <div class="bar">
-        <div class="logo">${icon('group')}그룹 굴비</div>
+        <div class="logo">${icon('fish')}자린고비</div>
         <div class="bar-r"><button class="iconbtn" data-restart>${icon('restart')}처음으로</button><button class="iconbtn" data-go="groupEdit">${icon('pencil')}수정</button></div>
       </div>
       ${shelf('group')}
