@@ -18,6 +18,8 @@ echo "SDK: $SDK"
 
 mkdir -p GulbiDesk.app/Contents/MacOS
 cp Info.plist GulbiDesk.app/Contents/Info.plist
+mkdir -p GulbiDesk.app/Contents/Resources
+cp default-item.png GulbiDesk.app/Contents/Resources/
 swiftc -O -sdk "$SDK" main.swift -o GulbiDesk.app/Contents/MacOS/GulbiDesk.new
 mv GulbiDesk.app/Contents/MacOS/GulbiDesk.new GulbiDesk.app/Contents/MacOS/GulbiDesk
 codesign --force --sign - GulbiDesk.app

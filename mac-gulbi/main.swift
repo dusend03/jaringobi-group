@@ -51,7 +51,11 @@ func shrink(_ cg: CGImage, max: CGFloat = 900) -> CGImage {
 // MARK: - 매달린 물건 화면
 
 final class HangView: NSView {
-    var image: NSImage? = NSImage(contentsOf: itemFile)
+    var image: NSImage? = HangView.savedOrDefault()
+    /// 내가 매단 사진이 없으면 기본 물건(인스탁스 미니 13 핑크)을 매달아요
+    static func savedOrDefault() -> NSImage? {
+        NSImage(contentsOf: itemFile) ?? Bundle.main.url(forResource: "default-item", withExtension: "png").flatMap { NSImage(contentsOf: $0) }
+    }
     var name: String { store.string(forKey: "name") ?? "" }
     var price: Int { store.integer(forKey: "price") }
     var busy = false { didSet { needsDisplay = true } }
@@ -71,10 +75,10 @@ final class HangView: NSView {
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    var scale: CGFloat { bounds.width / 220 }
-    var peg: NSPoint { NSPoint(x: bounds.midX, y: 14 * scale) }
-    var ropeLen: CGFloat { 64 * scale }
-    var captionH: CGFloat { (name.isEmpty && price == 0) ? 0 : 46 * scale }
+    var scale: CGFloat { bounds.width / 150 }
+    var peg: NSPoint { NSPoint(x: bounds.midX, y: 10 * scale) }
+    var ropeLen: CGFloat { 44 * scale }
+    var captionH: CGFloat { (name.isEmpty && price == 0) ? 0 : 34 * scale }
     /// 물건 크기: 사진 비율을 지키며 남은 칸에 맞춰요
     var itemSize: CGSize {
         let maxW = bounds.width * 0.86, maxH = bounds.height - peg.y - ropeLen - captionH - 14 * scale
@@ -92,13 +96,13 @@ final class HangView: NSView {
             let para = NSMutableParagraphStyle(); para.alignment = .center; para.lineBreakMode = .byTruncatingTail
             let top = bounds.height - captionH + 4 * scale
             if !name.isEmpty {
-                NSAttributedString(string: name, attributes: [.font: NSFont.boldSystemFont(ofSize: 15 * scale), .foregroundColor: ink, .paragraphStyle: para])
-                    .draw(in: NSRect(x: 6, y: top, width: bounds.width - 12, height: 20 * scale))
+                NSAttributedString(string: name, attributes: [.font: NSFont.boldSystemFont(ofSize: 11 * scale), .foregroundColor: ink, .paragraphStyle: para])
+                    .draw(in: NSRect(x: 4, y: top, width: bounds.width - 8, height: 15 * scale))
             }
             if price > 0 {
                 let f = NumberFormatter(); f.numberStyle = .decimal
-                NSAttributedString(string: "\(f.string(from: NSNumber(value: price)) ?? "\(price)")원", attributes: [.font: NSFont.systemFont(ofSize: 13 * scale), .foregroundColor: NSColor(calibratedWhite: 0.35, alpha: 1), .paragraphStyle: para])
-                    .draw(in: NSRect(x: 6, y: top + (name.isEmpty ? 0 : 20 * scale), width: bounds.width - 12, height: 18 * scale))
+                NSAttributedString(string: "\(f.string(from: NSNumber(value: price)) ?? "\(price)")원", attributes: [.font: NSFont.systemFont(ofSize: 10 * scale), .foregroundColor: NSColor(calibratedWhite: 0.35, alpha: 1), .paragraphStyle: para])
+                    .draw(in: NSRect(x: 4, y: top + (name.isEmpty ? 0 : 15 * scale), width: bounds.width - 8, height: 14 * scale))
             }
         }
 
@@ -284,7 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         snapshotIfRequested()
     }
 
-    func frameSize(_ k: CGFloat) -> NSSize { NSSize(width: 220 * k, height: 330 * k) }
+    func frameSize(_ k: CGFloat) -> NSSize { NSSize(width: 150 * k, height: 230 * k) }
 
     func menu() -> NSMenu {
         let m = NSMenu()
@@ -293,6 +297,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         item("사진 고르기…", #selector(pickPhoto))
         item("복사한 사진 붙여넣기", #selector(pastePhoto))
+        item("기본 사진으로", #selector(resetPhoto))
         item("이름·가격 적기…", #selector(editInfo))
         m.addItem(.separator())
         for (t, k) in sizes { let i = item("크기: \(t)", #selector(setSize(_:))); i.representedObject = k; i.state = abs(k - size) < 0.01 ? .on : .off }
@@ -312,6 +317,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func pastePhoto() {
         if let img = NSImage(pasteboard: NSPasteboard.general) { view.setItem(img) }
         else { NSSound.beep() }
+    }
+    @objc func resetPhoto() {
+        try? FileManager.default.removeItem(at: itemFile)
+        view.image = HangView.savedOrDefault(); view.angle = 0.5; view.wake()
     }
     @objc func editInfo() {
         NSApp.activate(ignoringOtherApps: true)
