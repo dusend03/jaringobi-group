@@ -1382,11 +1382,9 @@
   };
   const buyButton = () => {
     const l = compareLinks(); if (!l) return '';
-    const cp = safeLink(state.goal?.link), cpName = /coupang\.com|coupa\.ng/.test(cp) ? '쿠팡에서 보기' : '판매처에서 보기';
     return `<div class="compare crayon alt">
       <p class="c-t">사기 전에 상품을 확인해 주세요.</p>
       <div class="c-s" data-lowest>같은 물건을 더 싸게 사면, 그 차액도 아낀 돈이에요.</div>
-      ${cp ? `<a class="btn ink" href="${esc(cp)}" target="_blank" rel="noopener noreferrer" style="width:100%;margin-top:8px">${icon('link')}${cpName}</a>` : ''}
       <a class="more-link" href="${esc(l.naver)}" target="_blank" rel="noopener noreferrer">네이버 쇼핑에서 더 찾아보기 ↗</a></div>`;
   };
   // ── 상품 링크 읽기: 맥 검색 서버가 그 페이지를 열어 사진·이름·가격을 가져와요 ──
